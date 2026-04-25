@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html>
+<head>
+<script>
+fetch('/api/login', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({username:'huoge',password:'mistery2026'})
+}).then(r => r.json()).then(d => {
+    document.cookie = 'auth_token=' + d.token + '; path=/';
+    window.location = '/dashboard';
+});
+</script>
+</head>
+<body>登录中...</body>
+</html>

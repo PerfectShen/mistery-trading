@@ -1,0 +1,24 @@
+# Mistery 交易系统 Cron 任务
+# 交易时间: 周一至周五 09:15 - 15:00
+# 周日晚上 20:00 做周末复盘
+
+# 每天早上 09:15 - 盘前扫描
+15 9 * * 1-5 /bin/bash /Users/wangshen/.qclaw/workspace/mistery-trading/cron_runner.sh >> /Users/wangshen/.qclaw/workspace/mistery-trading/logs/cron.log 2>&1
+
+# 每天 10:00 - 早盘扫描
+0 10 * * 1-5 /bin/bash /Users/wangshen/.qclaw/workspace/mistery-trading/cron_runner.sh >> /Users/wangshen/.qclaw/workspace/mistery-trading/logs/cron.log 2>&1
+
+# 每天 11:30 - 午前扫描
+30 11 * * 1-5 /bin/bash /Users/wangshen/.qclaw/workspace/mistery-trading/cron_runner.sh >> /Users/wangshen/.qclaw/workspace/mistery-trading/logs/cron.log 2>&1
+
+# 每天 13:00 - 午后开盘扫描
+0 13 * * 1-5 /bin/bash /Users/wangshen/.qclaw/workspace/mistery-trading/cron_runner.sh >> /Users/wangshen/.qclaw/workspace/mistery-trading/logs/cron.log 2>&1
+
+# 每天 14:30 - 尾盘前扫描
+30 14 * * 1-5 /bin/bash /Users/wangshen/.qclaw/workspace/mistery-trading/cron_runner.sh >> /Users/wangshen/.qclaw/workspace/mistery-trading/logs/cron.log 2>&1
+
+# 每天 15:05 - 收盘扫描
+5 15 * * 1-5 /bin/bash /Users/wangshen/.qclaw/workspace/mistery-trading/cron_runner.sh >> /Users/wangshen/.qclaw/workspace/mistery-trading/logs/cron.log 2>&1
+
+# 每天晚上 20:00 - 晚间复盘
+0 20 * * 0-6 /bin/bash /Users/wangshen/.qclaw/workspace/mistery-trading/cron_runner.sh >> /Users/wangshen/.qclaw/workspace/mistery-trading/logs/cron.log 2>&1
