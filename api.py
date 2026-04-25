@@ -330,6 +330,26 @@ async def get_latest_review():
     review = engine.generate_daily_review()
     return {"data": review}
 
+@app.get("/api/news")
+async def get_news():
+    """获取财经要闻"""
+    try:
+        import akshare as ak
+        news_data = cached_call('news', lambda: ak.stock_news_em(symbol="市场"), timeout=10)
+        if news_data and len(news_data) > 0:
+            # 只取前15条
+            news_list = []
+            for item in news_data[:15]:
+                news_list.append({
+                    'title': str(item.get('新闻标题', '')),
+                    'time': str(item.get('发布时间', '')),
+                    'url': str(item.get('新闻链接', '')) if item.get('新闻链接') else '#',
+                })
+            return {"data": news_list}
+    except Exception as e:
+        print(f"⚠️ 获取新闻失败: {e}")
+    return {"data": []}
+
 # ============ 内嵌登录页 ============
 
 LOGIN_HTML = """<!DOCTYPE html>

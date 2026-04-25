@@ -768,6 +768,18 @@
                         </div>
                     </div>
 
+                    <!-- 财经要闻 -->
+                    <div class="card" style="margin-bottom: 16px;">
+                        <div class="card-hd">
+                            <span class="card-title">📰 财经要闻</span>
+                            <span id="newsCount" style="font-size:10px;color:var(--text-dim)">--</span>
+                            <button onclick="loadNews()" style="margin-left:auto;padding:2px 8px;font-size:9px;background:transparent;border:1px solid var(--border);border-radius:3px;color:var(--text-dim);cursor:pointer;font-family:inherit">刷新</button>
+                        </div>
+                        <div class="card-bd" id="newsBody" style="max-height:320px;overflow-y:auto;">
+                            <div class="empty"><div class="icon">📰</div>加载中...</div>
+                        </div>
+                    </div>
+
                     <!-- 战绩统计 -->
                     <div class="card">
                         <div class="card-hd">
@@ -1148,6 +1160,36 @@
             if (body) body.innerHTML = html;
         }
 
+        // Load news
+        async function loadNews() {
+            const body = document.getElementById('newsBody');
+            const count = document.getElementById('newsCount');
+            try {
+                const d = await api('/api/news');
+                if (!d || !d.data || !d.data.length) {
+                    if (body) body.innerHTML = '<div class="empty"><div class="icon">📰</div>暂无新闻</div>';
+                    return;
+                }
+                if (count) count.textContent = d.data.length + '条';
+                const html = d.data.map(n => {
+                    const time = n.time ? n.time.substring(0, 16) : '';
+                    const title = n.title || '';
+                    return `<a href="${n.url || '#'}" target="_blank" style="text-decoration:none;color:inherit">
+                        <div style="display:flex;gap:10px;padding:10px 0;border-bottom:1px solid rgba(0,245,255,0.04);transition:background .2s" onmouseover="this.style.background='rgba(0,245,255,0.05)'" onmouseout="this.style.background='transparent'">
+                            <div style="flex:1;min-width:0">
+                                <div style="font-size:12px;color:var(--text-bright);line-height:1.4;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</div>
+                                <div style="font-size:10px;color:var(--text-dim)">${time}</div>
+                            </div>
+                            <div style="font-size:14px;color:var(--text-dim);flex-shrink:0">→</div>
+                        </div>
+                    </a>`;
+                }).join('');
+                if (body) body.innerHTML = html;
+            } catch(e) {
+                if (body) body.innerHTML = '<div class="empty"><div class="icon">📰</div>加载失败</div>';
+            }
+        }
+
         // Load equity chart
         async function loadChart() {
             const d = await api('/api/equity_curve');
@@ -1291,7 +1333,7 @@
 
         // Refresh all
         async function refreshAll() {
-            await Promise.all([loadIndices(), loadSummary(), loadSignals()]);
+            await Promise.all([loadIndices(), loadSummary(), loadSignals(), loadNews()]);
             loadChart();
             loadPositions();
         }
