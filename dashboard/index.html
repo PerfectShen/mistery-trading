@@ -534,30 +534,69 @@
         .empty .icon { font-size: 28px; margin-bottom: 8px; opacity: 0.4; }
 
         /* Mobile */
+        /* Mobile drawer sidebar */
         @media (max-width: 1024px) {
-            :root { --sidebar-width: 60px; }
+            :root { --sidebar-width: 260px; }
             .brand-name, .brand-sub, .nav-label, .nav-text, .nav-badge { display: none; }
             .nav-item { justify-content: center; padding: 12px; }
-            .nav-sub { display: none; }
             .grid-2 { grid-template-columns: 1fr; }
             .sgrid { grid-template-columns: repeat(3, 1fr); }
             .strategy-compare { grid-template-columns: 1fr; }
         }
         @media (max-width: 767px) {
-            :root { --sidebar-width: 0px; }
-            .sidebar { display: none; }
-            .content { padding: 12px; }
+            :root { --sidebar-width: 280px; }
+            .sidebar { 
+                position: fixed; 
+                left: -100%; 
+                top: 0; 
+                height: 100vh;
+                transition: left 0.3s ease;
+                z-index: 1000;
+            }
+            .sidebar.open { left: 0; }
+            .sidebar-overlay {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(0, 0, 0, 0.6);
+                z-index: 999;
+            }
+            .sidebar-overlay.show { display: block; }
+            .brand-name, .brand-sub, .nav-label, .nav-text, .nav-badge { display: block !important; }
+            .nav-item { justify-content: flex-start; padding: 12px 16px; }
+            .nav-sub { margin-left: 0; padding-left: 16px; border-left: none; }
             .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
             .sgrid { grid-template-columns: repeat(2, 1fr); }
             .backtest-params { grid-template-columns: repeat(2, 1fr); }
             .report-grid { grid-template-columns: 1fr; }
+            /* Mobile menu button */
+            .menu-btn {
+                display: flex !important;
+                align-items: center;
+                justify-content: center;
+                width: 40px;
+                height: 40px;
+                background: rgba(0, 245, 255, 0.08);
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                color: var(--cyan);
+                font-size: 20px;
+                cursor: pointer;
+                transition: all 0.2s;
+            }
+            .menu-btn:hover { background: var(--cyan-dim); }
+            .content { padding: 12px; }
         }
+        .menu-btn { display: none; }
     </style>
 </head>
 <body>
     <div class="app">
+        <!-- Sidebar overlay (mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+        
         <!-- Sidebar -->
-        <aside class="sidebar">
+        <aside class="sidebar" id="sidebar">
             <div class="sidebar-header">
                 <div class="brand">
                     <div class="brand-icon"></div>
@@ -629,6 +668,7 @@
         <!-- Main -->
         <main class="main">
             <header class="topbar">
+                <button class="menu-btn" onclick="toggleSidebar()">☰</button>
                 <div class="topbar-title" id="pageTitle">首页 · 市场概览</div>
                 <div class="topbar-right">
                     <div class="status-dot">
@@ -958,6 +998,14 @@
         }
         setInterval(tick, 1000); tick();
 
+        // Mobile sidebar toggle
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('open');
+            overlay.classList.toggle('show');
+        }
+
         // API base
         const BASE = window.location.origin;
 
@@ -991,6 +1039,11 @@
             document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
             document.querySelector(`.nav-item[data-page="${page}"]`)?.classList.add('active');
             document.getElementById('pageTitle').textContent = PAGE_TITLES[page] || page;
+            // Close mobile sidebar after navigation
+            if (window.innerWidth <= 767) {
+                document.getElementById('sidebar').classList.remove('open');
+                document.getElementById('sidebarOverlay').classList.remove('show');
+            }
         }
 
         // Switch strategy
