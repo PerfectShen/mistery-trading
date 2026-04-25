@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <meta name="version" content="20260426-dev">
     <title>趋势交易系统</title>
     <style>
         :root {
@@ -29,411 +28,118 @@
         }
         * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         html, body { height: 100%; overflow: hidden; }
+        body { font-family: 'SF Mono', 'JetBrains Mono', 'Fira Code', monospace; background: var(--bg-void); color: var(--text-bright); }
 
-        body {
-            font-family: 'SF Mono', 'JetBrains Mono', 'Fira Code', monospace;
-            background: var(--bg-void);
-            color: var(--text-bright);
-        }
+        .app { display: flex; height: 100vh; overflow: hidden; }
 
-        /* Layout */
-        .app {
-            display: flex;
-            height: 100vh;
-            overflow: hidden;
-        }
-
-        /* Sidebar */
-        .sidebar {
-            width: var(--sidebar-width);
-            background: var(--bg-sidebar);
-            border-right: 1px solid var(--border);
-            display: flex;
-            flex-direction: column;
-            flex-shrink: 0;
-            position: relative;
-            z-index: 100;
-        }
-        .sidebar-header {
-            padding: 16px;
-            border-bottom: 1px solid var(--border);
-        }
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        .brand-icon {
-            width: 32px;
-            height: 32px;
-            border: 2px solid var(--cyan);
-            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            animation: hexr 12s linear infinite;
-        }
+        /* ===== SIDEBAR ===== */
+        .sidebar { width: var(--sidebar-width); background: var(--bg-sidebar); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; position: relative; z-index: 100; }
+        .sidebar-header { padding: 16px; border-bottom: 1px solid var(--border); }
+        .brand { display: flex; align-items: center; gap: 10px; }
+        .brand-icon { width: 32px; height: 32px; border: 2px solid var(--cyan); clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%); display: flex; align-items: center; justify-content: center; animation: hexr 12s linear infinite; }
         .brand-icon::after { content: '📡'; font-size: 14px; }
         @keyframes hexr { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-        .brand-name {
-            font-size: 13px;
-            font-weight: 700;
-            letter-spacing: 2px;
-            color: var(--cyan);
-            text-shadow: 0 0 15px var(--cyan-glow);
-        }
+        .brand-name { font-size: 13px; font-weight: 700; letter-spacing: 2px; color: var(--cyan); text-shadow: 0 0 15px var(--cyan-glow); }
         .brand-sub { font-size: 8px; color: var(--text-dim); letter-spacing: 1px; }
 
-        /* Nav */
-        .nav {
-            flex: 1;
-            padding: 12px 8px;
-            overflow-y: auto;
-        }
+        .nav { flex: 1; padding: 12px 8px; overflow-y: auto; }
         .nav-section { margin-bottom: 16px; }
-        .nav-label {
-            font-size: 9px;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-            color: var(--text-dim);
-            padding: 6px 10px 4px;
-        }
-        .nav-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 10px 12px;
-            border-radius: 6px;
-            cursor: pointer;
-            transition: all 0.2s;
-            color: var(--text-mid);
-            font-size: 12px;
-            position: relative;
-        }
-        .nav-item:hover {
-            background: rgba(0, 245, 255, 0.05);
-            color: var(--text-bright);
-        }
-        .nav-item.active {
-            background: var(--cyan-dim);
-            color: var(--cyan);
-            border-left: 2px solid var(--cyan);
-        }
-        .nav-item.active::before {
-            content: '';
-            position: absolute;
-            left: 0;
-            top: 0;
-            bottom: 0;
-            width: 2px;
-            background: var(--cyan);
-            box-shadow: 0 0 8px var(--cyan);
-        }
-        .nav-icon { font-size: 16px; width: 20px; text-align: center; }
-        .nav-text { flex: 1; }
-        .nav-badge {
-            font-size: 10px;
-            padding: 2px 6px;
-            border-radius: 10px;
-            background: var(--cyan-dim);
-            color: var(--cyan);
-        }
+        .nav-label { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); padding: 6px 10px 4px; }
 
-        /* Sub-nav for strategy/backtest */
-        .nav-sub {
-            margin-left: 20px;
-            border-left: 1px solid var(--border);
-            padding-left: 8px;
-        }
-        .nav-sub-item {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 8px 10px;
-            border-radius: 4px;
-            cursor: pointer;
-            transition: all 0.2s;
-            color: var(--text-dim);
-            font-size: 11px;
-        }
-        .nav-sub-item:hover {
-            background: rgba(0, 245, 255, 0.03);
-            color: var(--text-mid);
-        }
-        .nav-sub-item.active {
-            color: var(--cyan);
-            background: rgba(0, 245, 255, 0.05);
-        }
-        .strategy-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            flex-shrink: 0;
-        }
-        .dot-mistery { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
-        .dot-chanluo { background: var(--green); box-shadow: 0 0 6px var(--green); }
+        /* Nav items */
+        .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; cursor: pointer; transition: all 0.2s; font-size: 12px; color: var(--text-mid); margin-bottom: 2px; border: 1px solid transparent; user-select: none; }
+        .nav-item:hover { background: var(--cyan-dim); color: var(--cyan); border-color: var(--border); }
+        .nav-item.active { background: var(--cyan-dim); color: var(--cyan); border-color: var(--border-bright); }
+        .nav-item .icon { font-size: 14px; width: 18px; text-align: center; }
+        .nav-item .label { flex: 1; }
+        .nav-item .badge { font-size: 9px; padding: 1px 5px; border-radius: 8px; background: rgba(0,245,255,0.15); color: var(--cyan); }
 
-        /* Main Area */
-        .main {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
+        /* Sub nav */
+        .nav-sub { margin-left: 18px; border-left: 1px solid var(--border); padding-left: 8px; margin-bottom: 4px; }
+        .nav-sub .nav-item { font-size: 11px; padding: 7px 8px; }
+        .nav-sub .nav-item::before { content: ''; width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--text-dim); position: absolute; left: -5px; background: var(--bg-sidebar); }
+        .nav-item-group { position: relative; }
 
-        /* Topbar */
-        .topbar {
-            height: var(--topbar-height);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0 24px;
-            background: rgba(8, 11, 20, 0.95);
-            border-bottom: 1px solid var(--border);
-            backdrop-filter: blur(10px);
-            flex-shrink: 0;
-        }
-        .topbar-title {
-            font-size: 14px;
-            font-weight: 600;
-            color: var(--text-bright);
-            letter-spacing: 1px;
-        }
-        .topbar-right {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-        }
-        .status-dot {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            padding: 4px 10px;
-            background: rgba(0, 245, 255, 0.04);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            font-size: 10px;
-            color: var(--text-dim);
-        }
-        .status-dot .dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: var(--green);
-            animation: pulse 2s ease-in-out infinite;
-        }
-        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
-        .clock { font-size: 12px; color: var(--text-mid); font-variant-numeric: tabular-nums; }
-        .btn {
-            padding: 6px 14px;
-            background: transparent;
-            border: 1px solid var(--cyan);
-            border-radius: 4px;
-            color: var(--cyan);
-            font-size: 11px;
-            font-family: inherit;
-            letter-spacing: 1px;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .btn:hover { background: var(--cyan-dim); box-shadow: 0 0 12px var(--cyan-glow); }
+        /* Clock */
+        .sidebar-footer { padding: 12px; border-top: 1px solid var(--border); }
+        .clock { font-size: 20px; font-weight: 700; color: var(--cyan); font-variant-numeric: tabular-nums; letter-spacing: 2px; }
+        .clock-date { font-size: 9px; color: var(--text-dim); margin-top: 2px; letter-spacing: 1px; }
 
-        /* Content */
-        .content {
-            flex: 1;
-            overflow-y: auto;
-            padding: 20px 24px;
-            background: var(--bg-void);
-        }
-        .page {
-            display: none;
-            animation: fadeIn 0.3s ease;
-        }
+        /* ===== TOPBAR ===== */
+        .topbar { height: var(--topbar-height); background: var(--bg-panel); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 20px; gap: 12px; flex-shrink: 0; }
+        .topbar-title { font-size: 14px; font-weight: 600; color: var(--text-bright); flex: 1; }
+        .topbar-actions { display: flex; gap: 8px; }
+        .topbar-btn { padding: 6px 12px; background: transparent; border: 1px solid var(--border); border-radius: 6px; color: var(--text-mid); font-size: 11px; cursor: pointer; transition: all 0.2s; font-family: inherit; }
+        .topbar-btn:hover { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-dim); }
+
+        /* ===== CONTENT ===== */
+        .content { flex: 1; overflow-y: auto; padding: 20px; background: var(--bg-void); }
+        .page { display: none; }
         .page.active { display: block; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
         /* Card */
-        .card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            position: relative;
-            overflow: hidden;
-        }
-        .card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 1px;
-            background: linear-gradient(90deg, transparent, var(--cyan), transparent);
-            opacity: 0.3;
-        }
-        .card-hd {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 12px 16px;
-            border-bottom: 1px solid var(--border);
-            background: rgba(0, 245, 255, 0.02);
-        }
-        .card-title {
-            font-size: 11px;
-            font-weight: 600;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-            color: var(--cyan);
-        }
-        .card-title::before { content: '// '; color: var(--text-dim); font-weight: 400; }
-        .card-bd { padding: 16px; }
-
-        /* Grid */
-        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+        .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 16px; overflow: hidden; }
+        .card-hd { display: flex; align-items: center; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--border); font-size: 13px; }
+        .card-title { font-weight: 600; color: var(--text-bright); }
+        .card-bd { padding: 14px 16px; }
 
         /* Index tape */
-        .tape { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px; }
+        .tape { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
         .tape::-webkit-scrollbar { height: 3px; }
-        .tape::-webkit-scrollbar-thumb { background: var(--border); }
-        .chip {
-            flex-shrink: 0;
-            padding: 12px 16px;
-            background: rgba(0, 245, 255, 0.03);
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            min-width: 130px;
-            text-align: center;
-        }
-        .chip-name { font-size: 9px; letter-spacing: 1px; color: var(--text-dim); text-transform: uppercase; margin-bottom: 4px; }
-        .chip-price { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
-        .chip-change { font-size: 12px; margin-top: 3px; font-variant-numeric: tabular-nums; }
+        .tape::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+        .chip { min-width: 100px; padding: 10px 12px; background: rgba(0,245,255,0.03); border: 1px solid var(--border); border-radius: 8px; flex-shrink: 0; cursor: pointer; transition: all 0.2s; }
+        .chip:hover { border-color: var(--border-bright); background: var(--cyan-dim); }
+        .chip-name { font-size: 9px; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+        .chip-price { font-size: 13px; font-weight: 700; color: var(--text-bright); font-variant-numeric: tabular-nums; }
+        .chip-change { font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; }
+        .up { color: var(--red) !important; }
+        .down { color: var(--green) !important; }
 
-        /* Strategy comparison */
-        .strategy-compare {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 16px;
-        }
-        .strategy-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 20px;
-            position: relative;
-            overflow: hidden;
-        }
-        .strategy-card.mistery {
-            border-top: 2px solid var(--cyan);
-        }
-        .strategy-card.chanluo {
-            border-top: 2px solid var(--green);
-        }
-        .strategy-header {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 16px;
-        }
-        .strategy-badge {
-            padding: 4px 10px;
-            border-radius: 4px;
-            font-size: 10px;
-            font-weight: 700;
-            letter-spacing: 1px;
-        }
-        .badge-cyan { background: var(--cyan-dim); color: var(--cyan); border: 1px solid var(--cyan); }
-        .badge-green { background: rgba(0, 255, 136, 0.12); color: var(--green); border: 1px solid var(--green); }
-        .strategy-name { font-size: 14px; font-weight: 700; }
+        /* Grid layouts */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+
+        /* Strategy cards */
+        .strategy-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+        .strategy-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; transition: all 0.3s; cursor: pointer; }
+        .strategy-card:hover { border-color: var(--border-bright); transform: translateY(-2px); }
+        .strategy-card.mistery { border-top: 3px solid var(--cyan); }
+        .strategy-card.chanluo { border-top: 3px solid var(--green); }
+        .strategy-card.active { box-shadow: 0 0 20px var(--cyan-glow); }
+        .strategy-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+        .strategy-badge { padding: 3px 8px; border-radius: 4px; font-size: 9px; font-weight: 700; letter-spacing: 1px; }
+        .badge-cyan { background: rgba(0,245,255,0.15); border: 1px solid var(--cyan); color: var(--cyan); }
+        .badge-green { background: rgba(0,255,136,0.12); border: 1px solid var(--green); color: var(--green); }
+        .strategy-name { font-size: 13px; font-weight: 700; }
         .strategy-desc { font-size: 10px; color: var(--text-dim); margin-top: 2px; }
-        .strategy-metrics {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 10px;
-            margin-bottom: 12px;
-        }
-        .metric {
-            background: rgba(0, 0, 0, 0.2);
-            border-radius: 4px;
-            padding: 10px;
-            text-align: center;
-        }
+        .strategy-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .metric { text-align: center; padding: 10px; background: rgba(255,255,255,0.02); border-radius: 8px; }
         .metric-label { font-size: 9px; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
-        .metric-value { font-size: 18px; font-weight: 700; }
-        .up { color: var(--red); }
-        .down { color: var(--green); }
-
-        /* Positions */
-        .pos-card {
-            background: rgba(0, 245, 255, 0.02);
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            padding: 14px;
-            margin-bottom: 10px;
-            transition: all 0.2s;
-        }
-        .pos-card:hover { border-color: var(--border-bright); background: rgba(0, 245, 255, 0.04); }
-        .pos-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-        .pos-name { font-size: 14px; font-weight: 700; }
-        .pos-code { font-size: 10px; color: var(--text-dim); }
-        .pos-pnl { text-align: right; font-size: 16px; font-weight: 700; }
-        .pos-detail { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-        .pos-d-item { text-align: center; }
-        .pos-d-label { font-size: 9px; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 2px; }
-        .pos-d-val { font-size: 12px; font-weight: 600; }
+        .metric-value { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .strategy-hint { font-size: 10px; color: var(--text-dim); text-align: center; margin-top: 10px; }
 
         /* Signals */
-        .sig-row {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 10px;
-            background: rgba(0, 245, 255, 0.02);
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            margin-bottom: 8px;
-            transition: all 0.2s;
-        }
-        .sig-row:hover { background: rgba(0, 245, 255, 0.05); border-color: var(--border-bright); }
-        .sig-rank {
-            width: 22px;
-            height: 22px;
-            border-radius: 50%;
-            background: var(--cyan-dim);
-            border: 1px solid var(--cyan);
-            color: var(--cyan);
-            font-size: 10px;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
-        .sig-info { flex: 1; }
-        .sig-name { font-size: 13px; font-weight: 600; }
+        .sig-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: rgba(0,245,255,0.02); border: 1px solid var(--border); border-radius: 6px; margin-bottom: 6px; transition: all 0.2s; }
+        .sig-row:hover { background: rgba(0,245,255,0.06); border-color: var(--border-bright); }
+        .sig-rank { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; flex-shrink: 0; }
+        .rank-1 { background: rgba(255,214,10,0.2); border: 1px solid #ffd60a; color: #ffd60a; }
+        .rank-2 { background: rgba(192,192,192,0.15); border: 1px solid #c0c0c0; color: #c0c0c0; }
+        .rank-3 { background: rgba(205,127,50,0.15); border: 1px solid #cd7f32; color: #cd7f32; }
+        .rank-n { background: var(--cyan-dim); border: 1px solid var(--border); color: var(--text-dim); }
+        .sig-info { flex: 1; min-width: 0; }
+        .sig-name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .sig-meta { font-size: 10px; color: var(--text-dim); margin-top: 2px; }
-        .badge {
-            padding: 3px 8px;
-            border-radius: 4px;
-            font-size: 9px;
-            font-weight: 700;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-        }
-        .b-limit { background: rgba(255, 45, 85, 0.18); border: 1px solid rgba(255, 45, 85, 0.35); color: var(--red); }
-        .b-break { background: rgba(0, 255, 136, 0.12); border: 1px solid rgba(0, 255, 136, 0.25); color: var(--green); }
-        .b-macd { background: rgba(255, 214, 10, 0.12); border: 1px solid rgba(255, 214, 10, 0.25); color: var(--gold); }
+        .badge { padding: 2px 7px; border-radius: 4px; font-size: 9px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; flex-shrink: 0; }
+        .b-limit { background: rgba(255,45,85,0.15); border: 1px solid rgba(255,45,85,0.35); color: var(--red); }
+        .b-break { background: rgba(0,255,136,0.1); border: 1px solid rgba(0,255,136,0.25); color: var(--green); }
+        .b-macd { background: rgba(255,214,10,0.1); border: 1px solid rgba(255,214,10,0.25); color: #ffd60a; }
+        .b-chan1 { background: rgba(191,90,242,0.15); border: 1px solid rgba(191,90,242,0.35); color: var(--purple); }
+        .b-chan2 { background: rgba(0,245,255,0.1); border: 1px solid rgba(0,245,255,0.25); color: var(--cyan); }
 
-        /* Stats */
-        .sgrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
-        .sb {
-            background: rgba(0, 245, 255, 0.02);
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            padding: 12px;
-            text-align: center;
-        }
+        /* Stats grid */
+        .sgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .sb { background: rgba(0,245,255,0.02); border: 1px solid var(--border); border-radius: 8px; padding: 12px; text-align: center; }
         .sb-label { font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 6px; }
         .sb-val { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
@@ -441,253 +147,204 @@
         .chart-wrap { height: 200px; position: relative; }
         #equityChart { width: 100%; height: 100%; }
 
-        /* Backtest */
-        .backtest-params {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 12px;
-            margin-bottom: 16px;
-        }
-        .param {
-            background: rgba(0, 245, 255, 0.02);
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            padding: 12px;
-        }
-        .param-label { font-size: 9px; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
-        .param-input {
-            width: 100%;
-            padding: 8px 10px;
-            background: rgba(0, 0, 0, 0.3);
-            border: 1px solid var(--border);
-            border-radius: 4px;
-            color: var(--text-bright);
-            font-family: inherit;
-            font-size: 13px;
-        }
-        .param-input:focus {
-            outline: none;
-            border-color: var(--cyan);
-            box-shadow: 0 0 8px var(--cyan-glow);
-        }
+        /* Tab nav */
+        .tab-nav { display: flex; gap: 4px; padding: 4px; background: rgba(0,0,0,0.3); border-radius: 10px; margin-bottom: 16px; }
+        .tab-btn { flex: 1; padding: 8px 12px; background: transparent; border: none; border-radius: 8px; color: var(--text-dim); font-size: 12px; cursor: pointer; transition: all 0.2s; font-family: inherit; font-weight: 500; }
+        .tab-btn:hover { color: var(--text-bright); }
+        .tab-btn.active { background: var(--cyan-dim); color: var(--cyan); border: 1px solid var(--border-bright); }
+
+        /* Tab panel */
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        /* Holdings table */
+        .hold-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .hold-table th { text-align: left; padding: 8px 10px; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: var(--text-dim); border-bottom: 1px solid var(--border); }
+        .hold-table td { padding: 10px 10px; border-bottom: 1px solid rgba(0,245,255,0.04); }
+        .hold-table tr:last-child td { border-bottom: none; }
+        .hold-name { font-weight: 600; }
+        .hold-code { font-size: 9px; color: var(--text-dim); }
+
+        /* News */
+        .news-item { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(0,245,255,0.04); }
+        .news-item:last-child { border-bottom: none; }
+        .news-item:hover { background: rgba(0,245,255,0.03); margin: 0 -16px; padding: 10px 16px; }
+        .news-content { flex: 1; min-width: 0; }
+        .news-title { font-size: 12px; line-height: 1.4; color: var(--text-bright); margin-bottom: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; transition: color 0.2s; }
+        .news-title:hover { color: var(--cyan); }
+        .news-meta { font-size: 10px; color: var(--text-dim); }
+        .news-tag { padding: 2px 6px; border-radius: 3px; font-size: 9px; font-weight: 600; background: rgba(0,245,255,0.1); color: var(--cyan); flex-shrink: 0; align-self: flex-start; margin-top: 2px; }
+        .news-ai { background: rgba(191,90,242,0.1); color: var(--purple); }
+        .ai-analysis { background: rgba(0,245,255,0.05); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 10px; }
+        .ai-title { font-size: 10px; color: var(--purple); font-weight: 600; letter-spacing: 1px; margin-bottom: 6px; }
+        .ai-text { font-size: 11px; color: var(--text-mid); line-height: 1.6; }
+
+        /* Backtest params */
+        .param-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+        .param-item { }
+        .param-label { font-size: 10px; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+        .param-input { width: 100%; padding: 8px 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 6px; color: var(--text-bright); font-size: 12px; font-family: inherit; outline: none; transition: border-color 0.2s; }
+        .param-input:focus { border-color: var(--cyan); }
+        .param-btn { padding: 10px 20px; background: var(--cyan-dim); border: 1px solid var(--cyan); border-radius: 8px; color: var(--cyan); font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; font-family: inherit; }
+        .param-btn:hover { background: rgba(0,245,255,0.2); box-shadow: 0 0 15px var(--cyan-glow); }
+        .param-btn.green { background: rgba(0,255,136,0.1); border-color: var(--green); color: var(--green); }
+        .param-btn.green:hover { background: rgba(0,255,136,0.2); box-shadow: 0 0 15px rgba(0,255,136,0.3); }
 
         /* Report */
-        .report-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 16px;
-            margin-bottom: 20px;
-        }
-        .report-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 16px;
-            text-align: center;
-        }
-        .report-card .label {
-            font-size: 10px;
-            color: var(--text-dim);
-            letter-spacing: 1px;
-            text-transform: uppercase;
-            margin-bottom: 8px;
-        }
-        .report-card .value {
-            font-size: 24px;
-            font-weight: 800;
-        }
-        .report-card .sub {
-            font-size: 11px;
-            color: var(--text-mid);
-            margin-top: 4px;
-        }
+        .report-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+        .report-item { background: rgba(0,245,255,0.02); border: 1px solid var(--border); border-radius: 8px; padding: 14px; text-align: center; }
+        .report-label { font-size: 9px; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+        .report-value { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .report-sub { font-size: 9px; color: var(--text-dim); margin-top: 4px; }
 
-        /* AI Analysis */
-        .ai-panel {
-            background: linear-gradient(135deg, rgba(191, 90, 242, 0.08), rgba(0, 245, 255, 0.05));
-            border: 1px solid rgba(191, 90, 242, 0.2);
-            border-radius: 8px;
-            padding: 16px;
-        }
-        .ai-header {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 12px;
-        }
-        .ai-icon { font-size: 18px; }
-        .ai-title { font-size: 12px; font-weight: 600; color: var(--purple); letter-spacing: 1px; }
-        .ai-content {
-            font-size: 12px;
-            line-height: 1.8;
-            color: var(--text-mid);
-            white-space: pre-wrap;
-        }
+        /* AI analysis card */
+        .ai-card { background: rgba(191,90,242,0.05); border: 1px solid rgba(191,90,242,0.2); border-radius: 12px; padding: 16px; }
+        .ai-card-title { font-size: 11px; color: var(--purple); font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+        .ai-card-title::before { content: '🤖'; }
+        .ai-para { font-size: 12px; color: var(--text-mid); line-height: 1.8; margin-bottom: 10px; }
+        .ai-tag { display: inline-block; padding: 2px 8px; background: rgba(191,90,242,0.15); border: 1px solid rgba(191,90,242,0.3); color: var(--purple); border-radius: 4px; font-size: 9px; margin-right: 4px; margin-bottom: 4px; }
 
-        /* Empty */
-        .empty {
-            text-align: center;
-            padding: 30px;
-            color: var(--text-dim);
-            font-size: 12px;
-        }
-        .empty .icon { font-size: 28px; margin-bottom: 8px; opacity: 0.4; }
+        /* Settings */
+        .settings-group { margin-bottom: 20px; }
+        .settings-title { font-size: 11px; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; padding: 8px 0 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+        .setting-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(0,245,255,0.04); }
+        .setting-item:last-child { border-bottom: none; }
+        .setting-label { font-size: 12px; }
+        .setting-desc { font-size: 10px; color: var(--text-dim); margin-top: 2px; }
+        .setting-control { }
+        .toggle { position: relative; width: 40px; height: 22px; background: rgba(255,255,255,0.1); border-radius: 11px; cursor: pointer; transition: background 0.3s; }
+        .toggle.on { background: var(--cyan); }
+        .toggle::after { content: ''; position: absolute; width: 16px; height: 16px; background: white; border-radius: 50%; top: 3px; left: 3px; transition: left 0.3s; }
+        .toggle.on::after { left: 21px; }
+        .select-input { padding: 6px 10px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 6px; color: var(--text-bright); font-size: 11px; font-family: inherit; outline: none; }
+        .input-field { padding: 8px 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 6px; color: var(--text-bright); font-size: 12px; font-family: inherit; outline: none; width: 200px; }
+
+        /* Empty state */
+        .empty { text-align: center; padding: 30px 0; color: var(--text-dim); }
+        .empty .icon { font-size: 28px; margin-bottom: 8px; }
+        .empty .text { font-size: 12px; }
 
         /* Mobile */
-        /* Mobile drawer sidebar */
         @media (max-width: 1024px) {
-            :root { --sidebar-width: 260px; }
-            .brand-name, .brand-sub, .nav-label, .nav-text, .nav-badge { display: none; }
-            .nav-item { justify-content: center; padding: 12px; }
+            :root { --sidebar-width: 60px; }
+            .brand-name, .brand-sub, .nav-label, .nav-item .label, .nav-item .badge, .sidebar-footer { display: none; }
+            .nav-item { justify-content: center; padding: 12px 8px; }
+            .nav-sub { display: none; }
             .grid-2 { grid-template-columns: 1fr; }
-            .sgrid { grid-template-columns: repeat(3, 1fr); }
-            .strategy-compare { grid-template-columns: 1fr; }
+            .sgrid { grid-template-columns: repeat(2, 1fr); }
+            .report-grid { grid-template-columns: repeat(2, 1fr); }
         }
         @media (max-width: 767px) {
             :root { --sidebar-width: 280px; }
-            .sidebar { 
-                position: fixed; 
-                left: -100%; 
-                top: 0; 
-                height: 100vh;
-                transition: left 0.3s ease;
-                z-index: 1000;
-            }
+            .sidebar { position: fixed; left: -100%; top: 0; height: 100vh; transition: left 0.3s ease; z-index: 1000; }
             .sidebar.open { left: 0; }
-            .sidebar-overlay {
-                display: none;
-                position: fixed;
-                inset: 0;
-                background: rgba(0, 0, 0, 0.6);
-                z-index: 999;
-            }
+            .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 999; }
             .sidebar-overlay.show { display: block; }
-            .brand-name, .brand-sub, .nav-label, .nav-text, .nav-badge { display: block !important; }
-            .nav-item { justify-content: flex-start; padding: 12px 16px; }
-            .nav-sub { margin-left: 0; padding-left: 16px; border-left: none; }
+            .brand-name, .brand-sub, .nav-label, .nav-item .label, .nav-item .badge, .sidebar-footer { display: block !important; }
+            .nav-item { justify-content: flex-start; padding: 10px 14px; }
+            .nav-sub { margin-left: 14px; padding-left: 10px; }
+            .content { padding: 14px; }
             .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
-            .sgrid { grid-template-columns: repeat(2, 1fr); }
-            .backtest-params { grid-template-columns: repeat(2, 1fr); }
-            .report-grid { grid-template-columns: 1fr; }
-            /* Mobile menu button */
-            .menu-btn {
-                display: flex !important;
-                align-items: center;
-                justify-content: center;
-                width: 40px;
-                height: 40px;
-                background: rgba(0, 245, 255, 0.08);
-                border: 1px solid var(--border);
-                border-radius: 8px;
-                color: var(--cyan);
-                font-size: 20px;
-                cursor: pointer;
-                transition: all 0.2s;
-            }
-            .menu-btn:hover { background: var(--cyan-dim); }
-            .content { padding: 12px; }
+            .strategy-compare { grid-template-columns: 1fr; }
+            .param-grid { grid-template-columns: 1fr; }
+            .report-grid { grid-template-columns: repeat(2, 1fr); }
+            .sgrid { grid-template-columns: 1fr 1fr; }
+            .menu-btn { display: flex !important; }
         }
-        .menu-btn { display: none; }
+        .menu-btn { display: none; align-items: center; justify-content: center; width: 36px; height: 36px; background: rgba(0,245,255,0.08); border: 1px solid var(--border); border-radius: 8px; color: var(--cyan); font-size: 18px; cursor: pointer; }
     </style>
 </head>
 <body>
     <div class="app">
-        <!-- Sidebar overlay (mobile) -->
+        <!-- Mobile overlay -->
         <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
-        
-        <!-- Sidebar -->
+
+        <!-- ===== SIDEBAR ===== -->
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-header">
                 <div class="brand">
                     <div class="brand-icon"></div>
                     <div>
-                        <div class="brand-name">趋势交易</div>
+                        <div class="brand-name">MISTERY</div>
                         <div class="brand-sub">TRADING SYSTEM</div>
                     </div>
                 </div>
             </div>
+
             <nav class="nav">
-                <!-- 首页 -->
                 <div class="nav-section">
-                    <div class="nav-label">导航</div>
+                    <div class="nav-label">概览</div>
                     <div class="nav-item active" data-page="home" onclick="switchPage('home')">
-                        <span class="nav-icon">🏠</span>
-                        <span class="nav-text">首页</span>
+                        <span class="icon">🏠</span>
+                        <span class="label">首页</span>
                     </div>
                 </div>
 
-                <!-- 交易策略 -->
                 <div class="nav-section">
                     <div class="nav-label">交易策略</div>
-                    <div class="nav-item" data-page="strategy" onclick="switchPage('strategy')">
-                        <span class="nav-icon">📈</span>
-                        <span class="nav-text">策略概览</span>
-                    </div>
-                    <div class="nav-sub">
-                        <div class="nav-sub-item active" data-sub="mistery" onclick="switchStrategy('mistery')">
-                            <span class="strategy-dot dot-mistery"></span>
-                            <span>Mistery</span>
+                    <div class="nav-item-group">
+                        <div class="nav-item" data-page="strategy-mistery" onclick="switchPage('strategy-mistery')">
+                            <span class="icon">📈</span>
+                            <span class="label">Mistery</span>
+                            <span class="badge">趋势</span>
                         </div>
-                        <div class="nav-sub-item" data-sub="chanluo" onclick="switchStrategy('chanluo')">
-                            <span class="strategy-dot dot-chanluo"></span>
-                            <span>缠论</span>
+                        <div class="nav-item" data-page="strategy-chanluo" onclick="switchPage('strategy-chanluo')">
+                            <span class="icon">📉</span>
+                            <span class="label">缠论</span>
+                            <span class="badge" style="background:rgba(0,255,136,0.12);color:var(--green)">AI</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- 回测系统 -->
                 <div class="nav-section">
                     <div class="nav-label">回测系统</div>
-                    <div class="nav-item" data-page="backtest" onclick="switchPage('backtest')">
-                        <span class="nav-icon">🔬</span>
-                        <span class="nav-text">策略回测</span>
-                    </div>
-                    <div class="nav-sub">
-                        <div class="nav-sub-item" data-backtest="mistery" onclick="switchBacktest('mistery')">
-                            <span class="strategy-dot dot-mistery"></span>
-                            <span>Mistery 回测</span>
+                    <div class="nav-item-group">
+                        <div class="nav-item" data-page="backtest-mistery" onclick="switchPage('backtest-mistery')">
+                            <span class="icon">🔬</span>
+                            <span class="label">Mistery 回测</span>
                         </div>
-                        <div class="nav-sub-item" data-backtest="chanluo" onclick="switchBacktest('chanluo')">
-                            <span class="strategy-dot dot-chanluo"></span>
-                            <span>缠论回测</span>
+                        <div class="nav-item" data-page="backtest-chanluo" onclick="switchPage('backtest-chanluo')">
+                            <span class="icon">🔭</span>
+                            <span class="label">缠论 回测</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- 设置 -->
                 <div class="nav-section">
                     <div class="nav-label">系统</div>
                     <div class="nav-item" data-page="settings" onclick="switchPage('settings')">
-                        <span class="nav-icon">⚙️</span>
-                        <span class="nav-text">设置</span>
+                        <span class="icon">⚙️</span>
+                        <span class="label">设置</span>
                     </div>
                 </div>
             </nav>
+
+            <div class="sidebar-footer">
+                <div class="clock" id="clock">--:--:--</div>
+                <div class="clock-date" id="clockDate">----/--/-- --</div>
+            </div>
         </aside>
 
-        <!-- Main -->
+        <!-- ===== MAIN ===== -->
         <main class="main">
             <header class="topbar">
                 <button class="menu-btn" onclick="toggleSidebar()">☰</button>
                 <div class="topbar-title" id="pageTitle">首页 · 市场概览</div>
-                <div class="topbar-right">
-                    <div class="status-dot">
-                        <div class="dot"></div>
-                        <span>系统在线</span>
-                    </div>
-                    <span class="clock" id="clock">--:--:--</span>
-                    <button class="btn" onclick="refreshAll()">⟳ 刷新</button>
+                <div class="topbar-actions">
+                    <button class="topbar-btn" onclick="refreshAll()">⟳ 刷新</button>
                 </div>
             </header>
 
             <div class="content">
-                <!-- ========== 首页 ========== -->
+
+                <!-- ==================== 首页 ==================== -->
                 <div class="page active" id="page-home">
+
                     <!-- 大盘指数 -->
-                    <div class="card" style="margin-bottom: 16px;">
+                    <div class="card">
                         <div class="card-hd">
-                            <span class="card-title">大盘指数</span>
-                            <span id="mktBadge" style="font-size:10px;color:var(--text-dim)">--</span>
+                            <span class="card-title">📊 大盘指数</span>
+                            <span id="mktBadge" style="margin-left:auto;font-size:10px;color:var(--text-dim)">--</span>
                         </div>
                         <div class="card-bd">
                             <div class="tape" id="indexTape"></div>
@@ -695,658 +352,902 @@
                     </div>
 
                     <!-- 系统对比 -->
-                    <div style="margin-bottom: 16px;">
-                        <div style="font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--cyan);margin-bottom:12px">// 系统对比</div>
-                        <div class="strategy-compare">
-                            <div class="strategy-card mistery">
-                                <div class="strategy-header">
-                                    <span class="strategy-badge badge-cyan">MISTERY</span>
-                                    <div>
-                                        <div class="strategy-name">Mistery 趋势交易</div>
-                                        <div class="strategy-desc">量价时空 + 趋势突破</div>
+                    <div class="card">
+                        <div class="card-hd"><span class="card-title">⚖️ 系统对比概览</span></div>
+                        <div class="card-bd">
+                            <div class="strategy-compare">
+                                <div class="strategy-card mistery" onclick="switchPage('strategy-mistery')">
+                                    <div class="strategy-header">
+                                        <span class="strategy-badge badge-cyan">MISTERY</span>
+                                        <div>
+                                            <div class="strategy-name">Mistery 趋势交易</div>
+                                            <div class="strategy-desc">量价时空 + 趋势突破</div>
+                                        </div>
+                                    </div>
+                                    <div class="strategy-metrics">
+                                        <div class="metric"><div class="metric-label">总资产</div><div class="metric-value" id="hm-total">--</div></div>
+                                        <div class="metric"><div class="metric-label">收益率</div><div class="metric-value up" id="hm-ret">--</div></div>
+                                        <div class="metric"><div class="metric-label">持仓数</div><div class="metric-value" id="hm-pos">--</div></div>
+                                        <div class="metric"><div class="metric-label">胜率</div><div class="metric-value" id="hm-win">--</div></div>
                                     </div>
                                 </div>
-                                <div class="strategy-metrics">
-                                    <div class="metric">
-                                        <div class="metric-label">总资产</div>
-                                        <div class="metric-value" id="m-total">--</div>
+                                <div class="strategy-card chanluo" onclick="switchPage('strategy-chanluo')">
+                                    <div class="strategy-header">
+                                        <span class="strategy-badge badge-green">CHANLUO</span>
+                                        <div>
+                                            <div class="strategy-name">缠论 AI 交易</div>
+                                            <div class="strategy-desc">缠中说禅 · 笔段中枢</div>
+                                        </div>
                                     </div>
-                                    <div class="metric">
-                                        <div class="metric-label">收益率</div>
-                                        <div class="metric-value up" id="m-ret">--</div>
-                                    </div>
-                                    <div class="metric">
-                                        <div class="metric-label">持仓数</div>
-                                        <div class="metric-value" id="m-pos">--</div>
-                                    </div>
-                                    <div class="metric">
-                                        <div class="metric-label">胜率</div>
-                                        <div class="metric-value" id="m-win">--</div>
+                                    <div class="strategy-metrics">
+                                        <div class="metric"><div class="metric-label">总资产</div><div class="metric-value" id="hc-total">--</div></div>
+                                        <div class="metric"><div class="metric-label">收益率</div><div class="metric-value up" id="hc-ret">--</div></div>
+                                        <div class="metric"><div class="metric-label">持仓数</div><div class="metric-value" id="hc-pos">--</div></div>
+                                        <div class="metric"><div class="metric-label">胜率</div><div class="metric-value" id="hc-win">--</div></div>
                                     </div>
                                 </div>
-                                <div style="font-size:10px;color:var(--text-dim);text-align:center">点击左侧「交易策略」查看详情</div>
-                            </div>
-                            <div class="strategy-card chanluo">
-                                <div class="strategy-header">
-                                    <span class="strategy-badge badge-green">CHANLUO</span>
-                                    <div>
-                                        <div class="strategy-name">缠论 AI 交易</div>
-                                        <div class="strategy-desc">缠中说禅技术分析</div>
-                                    </div>
-                                </div>
-                                <div class="strategy-metrics">
-                                    <div class="metric">
-                                        <div class="metric-label">总资产</div>
-                                        <div class="metric-value" id="c-total">--</div>
-                                    </div>
-                                    <div class="metric">
-                                        <div class="metric-label">收益率</div>
-                                        <div class="metric-value up" id="c-ret">--</div>
-                                    </div>
-                                    <div class="metric">
-                                        <div class="metric-label">持仓数</div>
-                                        <div class="metric-value" id="c-pos">--</div>
-                                    </div>
-                                    <div class="metric">
-                                        <div class="metric-label">胜率</div>
-                                        <div class="metric-value" id="c-win">--</div>
-                                    </div>
-                                </div>
-                                <div style="font-size:10px;color:var(--text-dim);text-align:center">点击左侧「交易策略」查看详情</div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- 今日信号 -->
-                    <div class="card" style="margin-bottom: 16px;">
-                        <div class="card-hd">
-                            <span class="card-title">今日信号</span>
-                            <span id="sigCount" style="font-size:10px;color:var(--text-dim)">0个</span>
-                        </div>
-                        <div class="card-bd" id="signalsBody">
-                            <div class="empty"><div class="icon">🎯</div>暂无信号</div>
-                        </div>
-                    </div>
-
-                    <!-- 财经要闻 -->
-                    <div class="card" style="margin-bottom: 16px;">
-                        <div class="card-hd">
-                            <span class="card-title">📰 财经要闻</span>
-                            <span id="newsCount" style="font-size:10px;color:var(--text-dim)">--</span>
-                            <button onclick="loadNews()" style="margin-left:auto;padding:2px 8px;font-size:9px;background:transparent;border:1px solid var(--border);border-radius:3px;color:var(--text-dim);cursor:pointer;font-family:inherit">刷新</button>
-                        </div>
-                        <div class="card-bd" id="newsBody" style="max-height:320px;overflow-y:auto;">
-                            <div class="empty"><div class="icon">📰</div>加载中...</div>
-                        </div>
-                    </div>
-
-                    <!-- 战绩统计 -->
+                    <!-- 收益率曲线 -->
                     <div class="card">
                         <div class="card-hd">
-                            <span class="card-title">战绩统计</span>
+                            <span class="card-title">📈 收益率曲线</span>
+                            <span style="margin-left:auto;font-size:10px;color:var(--text-dim)">近60日</span>
                         </div>
                         <div class="card-bd">
-                            <div class="sgrid">
-                                <div class="sb"><div class="sb-label">总交易</div><div class="sb-val" id="stTrades">--</div></div>
-                                <div class="sb"><div class="sb-label">胜率</div><div class="sb-val" id="stWinRate">--%</div></div>
-                                <div class="sb"><div class="sb-label">盈利</div><div class="sb-val up" id="stWin">--</div></div>
-                                <div class="sb"><div class="sb-label">亏损</div><div class="sb-val down" id="stLoss">--</div></div>
-                                <div class="sb"><div class="sb-label">均盈</div><div class="sb-val up" id="stAvgWin">--</div></div>
-                                <div class="sb"><div class="sb-label">均亏</div><div class="sb-val down" id="stAvgLoss">--</div></div>
+                            <div class="chart-wrap">
+                                <canvas id="homeEquityChart"></canvas>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- 新闻 + 信号 -->
+                    <div class="grid-2">
+                        <!-- 财经要闻 + AI解读 -->
+                        <div class="card">
+                            <div class="card-hd">
+                                <span class="card-title">📰 财经要闻 + AI解读</span>
+                                <span id="newsCount" style="font-size:10px;color:var(--text-dim)">--</span>
+                                <button onclick="loadNews()" style="margin-left:auto;padding:2px 8px;font-size:9px;background:transparent;border:1px solid var(--border);border-radius:3px;color:var(--text-dim);cursor:pointer;font-family:inherit">刷新</button>
+                            </div>
+                            <div class="card-bd" id="newsBody" style="max-height:380px;overflow-y:auto;"></div>
+                        </div>
+
+                        <!-- 今日信号 -->
+                        <div class="card">
+                            <div class="card-hd">
+                                <span class="card-title">🎯 今日信号汇总</span>
+                                <span id="sigCount" style="margin-left:auto;font-size:10px;color:var(--text-dim)">0个</span>
+                            </div>
+                            <div class="card-bd" id="signalsBody" style="max-height:380px;overflow-y:auto;"></div>
                         </div>
                     </div>
                 </div>
 
-                <!-- ========== 交易策略 ========== -->
-                <div class="page" id="page-strategy">
-                    <div style="margin-bottom: 20px;">
-                        <span class="strategy-badge badge-cyan" id="strategyBadge">MISTERY</span>
-                        <span style="margin-left: 12px; font-size: 14px; font-weight: 600;" id="strategyTitle">Mistery 趋势交易系统</span>
+                <!-- ==================== 交易策略 - Mistery ==================== -->
+                <div class="page" id="page-strategy-mistery">
+                    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+                        <span class="strategy-badge badge-cyan">MISTERY</span>
+                        <span style="font-size:18px;font-weight:700">趋势交易系统</span>
                     </div>
 
-                    <!-- 策略说明 -->
-                    <div class="grid-2" style="margin-bottom: 20px;">
-                        <div class="card">
-                            <div class="card-hd"><span class="card-title">核心规则</span></div>
-                            <div class="card-bd" id="strategyRules">
-                                <div style="font-size:12px;line-height:1.8;color:var(--text-mid)">
-                                    • <b style="color:var(--cyan)">量价突破</b>：涨幅≥3% + 换手率3-25%<br>
-                                    • <b style="color:var(--cyan)">均线多头</b>：MA5 > MA20 > MA60<br>
-                                    • <b style="color:var(--cyan)">回踩MA20</b>：当前价在MA20上方0-5%<br>
-                                    • <b style="color:var(--cyan)">MACD强势股</b>候选
+                    <div class="tab-nav" id="mistery-tabs">
+                        <button class="tab-btn active" data-tab="m-overview" onclick="switchTab(this, 'mistery')">概览</button>
+                        <button class="tab-btn" data-tab="m-positions" onclick="switchTab(this, 'mistery')">持仓</button>
+                        <button class="tab-btn" data-tab="m-signals" onclick="switchTab(this, 'mistery')">信号</button>
+                        <button class="tab-btn" data-tab="m-stats" onclick="switchTab(this, 'mistery')">战绩</button>
+                    </div>
+
+                    <!-- 概览 -->
+                    <div class="tab-panel active" id="panel-m-overview">
+                        <div class="grid-2" style="margin-bottom:16px">
+                            <div class="card">
+                                <div class="card-hd"><span class="card-title">账户概览</span></div>
+                                <div class="card-bd">
+                                    <div class="grid-2">
+                                        <div class="metric"><div class="metric-label">总资产</div><div class="metric-value" id="mo-total">--</div></div>
+                                        <div class="metric"><div class="metric-label">持仓市值</div><div class="metric-value" id="mo-pos-val">--</div></div>
+                                        <div class="metric"><div class="metric-label">可用现金</div><div class="metric-value" id="mo-cash">--</div></div>
+                                        <div class="metric"><div class="metric-label">总盈亏</div><div class="metric-value up" id="mo-pnl">--</div></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card">
+                                <div class="card-hd"><span class="card-title">收益率曲线</span></div>
+                                <div class="card-bd">
+                                    <div class="chart-wrap"><canvas id="mo-chart"></canvas></div>
                                 </div>
                             </div>
                         </div>
+                    </div>
+
+                    <!-- 持仓 -->
+                    <div class="tab-panel" id="panel-m-positions">
                         <div class="card">
-                            <div class="card-hd"><span class="card-title">交易规则</span></div>
+                            <div class="card-hd"><span class="card-title">当前持仓</span><span id="mo-pos-count" style="margin-left:auto;font-size:10px;color:var(--text-dim)">0只</span></div>
+                            <div class="card-bd" id="mo-positions-body"></div>
+                        </div>
+                    </div>
+
+                    <!-- 信号 -->
+                    <div class="tab-panel" id="panel-m-signals">
+                        <div class="card">
+                            <div class="card-hd"><span class="card-title">近期信号</span><span id="mo-sig-count" style="margin-left:auto;font-size:10px;color:var(--text-dim)">0个</span></div>
+                            <div class="card-bd" id="mo-signals-body" style="max-height:500px;overflow-y:auto;"></div>
+                        </div>
+                    </div>
+
+                    <!-- 战绩 -->
+                    <div class="tab-panel" id="panel-m-stats">
+                        <div class="card">
+                            <div class="card-hd"><span class="card-title">战绩统计</span></div>
                             <div class="card-bd">
-                                <div style="font-size:12px;line-height:1.8;color:var(--text-mid)">
-                                    • <b>初始资金</b>：50万<br>
-                                    • <b>持仓限制</b>：最多5只，单只≤25%<br>
-                                    • <b>止损</b>：-6% 硬止损<br>
-                                    • <b>止盈</b>：+18%减仓50%，移动止盈回撤8%
+                                <div class="sgrid" style="margin-bottom:16px">
+                                    <div class="sb"><div class="sb-label">总交易</div><div class="sb-val" id="mos-total">--</div></div>
+                                    <div class="sb"><div class="sb-label">胜率</div><div class="sb-val up" id="mos-win">--%</div></div>
+                                    <div class="sb"><div class="sb-label">盈利次数</div><div class="sb-val up" id="mos-wins">--</div></div>
+                                    <div class="sb"><div class="sb-label">亏损次数</div><div class="sb-val down" id="mos-loss">--</div></div>
+                                    <div class="sb"><div class="sb-label">总盈亏</div><div class="sb-val up" id="mos-pnl">--</div></div>
+                                    <div class="sb"><div class="sb-label">均盈/均亏</div><div class="sb-val" id="mos-ratio">--</div></div>
+                                </div>
+                                <div style="font-size:11px;color:var(--text-dim);line-height:1.8">
+                                    • 初始资金：50万 | 最大持仓：5只 | 单只仓位≤25%<br>
+                                    • 止损：-6%硬止损 | 止盈：+18%减仓50%，移动回撤8%
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== 交易策略 - 缠论 ==================== -->
+                <div class="page" id="page-strategy-chanluo">
+                    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+                        <span class="strategy-badge badge-green">CHANLUO</span>
+                        <span style="font-size:18px;font-weight:700">缠论 AI 交易</span>
+                    </div>
+
+                    <div class="tab-nav" id="chanluo-tabs">
+                        <button class="tab-btn active" data-tab="c-overview" onclick="switchTab(this, 'chanluo')">概览</button>
+                        <button class="tab-btn" data-tab="c-positions" onclick="switchTab(this, 'chanluo')">持仓</button>
+                        <button class="tab-btn" data-tab="c-signals" onclick="switchTab(this, 'chanluo')">信号</button>
+                        <button class="tab-btn" data-tab="c-stats" onclick="switchTab(this, 'chanluo')">战绩</button>
+                    </div>
+
+                    <!-- 概览 -->
+                    <div class="tab-panel active" id="panel-c-overview">
+                        <div class="grid-2" style="margin-bottom:16px">
+                            <div class="card">
+                                <div class="card-hd"><span class="card-title">账户概览</span></div>
+                                <div class="card-bd">
+                                    <div class="grid-2">
+                                        <div class="metric"><div class="metric-label">总资产</div><div class="metric-value" id="co-total">--</div></div>
+                                        <div class="metric"><div class="metric-label">持仓市值</div><div class="metric-value" id="co-pos-val">--</div></div>
+                                        <div class="metric"><div class="metric-label">可用现金</div><div class="metric-value" id="co-cash">--</div></div>
+                                        <div class="metric"><div class="metric-label">总盈亏</div><div class="metric-value up" id="co-pnl">--</div></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card">
+                                <div class="card-hd"><span class="card-title">收益率曲线</span></div>
+                                <div class="card-bd">
+                                    <div class="chart-wrap"><canvas id="co-chart"></canvas></div>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- 当前持仓 -->
-                    <div class="card" style="margin-bottom: 20px;">
-                        <div class="card-hd">
-                            <span class="card-title">当前持仓</span>
-                            <span id="stratPosCount" style="font-size:10px;color:var(--text-dim)">0只</span>
-                        </div>
-                        <div class="card-bd" id="stratPositions">
-                            <div class="empty"><div class="icon">📦</div>暂无持仓</div>
+                    <!-- 持仓 -->
+                    <div class="tab-panel" id="panel-c-positions">
+                        <div class="card">
+                            <div class="card-hd"><span class="card-title">当前持仓</span><span id="co-pos-count" style="margin-left:auto;font-size:10px;color:var(--text-dim)">0只</span></div>
+                            <div class="card-bd" id="co-positions-body"></div>
                         </div>
                     </div>
 
-                    <!-- 盈亏曲线 -->
-                    <div class="card">
-                        <div class="card-hd"><span class="card-title">盈亏曲线</span></div>
-                        <div class="card-bd">
-                            <div class="chart-wrap"><canvas id="stratEquityChart"></canvas></div>
+                    <!-- 信号（带三买/二买标记） -->
+                    <div class="tab-panel" id="panel-c-signals">
+                        <div class="card">
+                            <div class="card-hd">
+                                <span class="card-title">缠论信号</span>
+                                <span id="co-sig-count" style="margin-left:auto;font-size:10px;color:var(--text-dim)">0个</span>
+                            </div>
+                            <div class="card-bd" id="co-signals-body" style="max-height:500px;overflow-y:auto;"></div>
+                        </div>
+                    </div>
+
+                    <!-- 战绩 -->
+                    <div class="tab-panel" id="panel-c-stats">
+                        <div class="card">
+                            <div class="card-hd"><span class="card-title">战绩统计</span></div>
+                            <div class="card-bd">
+                                <div class="sgrid" style="margin-bottom:16px">
+                                    <div class="sb"><div class="sb-label">总交易</div><div class="sb-val" id="cos-total">--</div></div>
+                                    <div class="sb"><div class="sb-label">胜率</div><div class="sb-val up" id="cos-win">--%</div></div>
+                                    <div class="sb"><div class="sb-label">盈利次数</div><div class="sb-val up" id="cos-wins">--</div></div>
+                                    <div class="sb"><div class="sb-label">亏损次数</div><div class="sb-val down" id="cos-loss">--</div></div>
+                                    <div class="sb"><div class="sb-label">总盈亏</div><div class="sb-val up" id="cos-pnl">--</div></div>
+                                    <div class="sb"><div class="sb-label">均盈/均亏</div><div class="sb-val" id="cos-ratio">--</div></div>
+                                </div>
+                                <div style="font-size:11px;color:var(--text-dim);line-height:1.8">
+                                    • 初始资金：100万 | 目标：一周10%<br>
+                                    • 缠论买点：一买、二买、三买、背驰买点
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- ========== 回测系统 ========== -->
-                <div class="page" id="page-backtest">
-                    <div style="margin-bottom: 20px;">
-                        <span class="strategy-badge badge-cyan" id="backtestBadge">MISTERY</span>
-                        <span style="margin-left: 12px; font-size: 14px; font-weight: 600;" id="backtestTitle">Mistery 策略回测</span>
+                <!-- ==================== 回测 - Mistery ==================== -->
+                <div class="page" id="page-backtest-mistery">
+                    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+                        <span class="strategy-badge badge-cyan">BACKTEST</span>
+                        <span style="font-size:18px;font-weight:700">Mistery 策略回测</span>
                     </div>
 
                     <!-- 参数设置 -->
-                    <div class="card" style="margin-bottom: 20px;">
-                        <div class="card-hd"><span class="card-title">回测参数</span></div>
+                    <div class="card" style="margin-bottom:16px">
+                        <div class="card-hd"><span class="card-title">⚙️ 回测参数设置</span></div>
                         <div class="card-bd">
-                            <div class="backtest-params">
-                                <div class="param">
+                            <div class="param-grid">
+                                <div class="param-item">
                                     <div class="param-label">开始日期</div>
-                                    <input type="date" class="param-input" id="btStartDate" value="2024-01-01">
+                                    <input class="param-input" type="date" id="bm-start" value="2024-01-01">
                                 </div>
-                                <div class="param">
+                                <div class="param-item">
                                     <div class="param-label">结束日期</div>
-                                    <input type="date" class="param-input" id="btEndDate" value="2024-12-31">
+                                    <input class="param-input" type="date" id="bm-end" value="2026-04-25">
                                 </div>
-                                <div class="param">
+                                <div class="param-item">
                                     <div class="param-label">初始资金</div>
-                                    <input type="number" class="param-input" id="btCapital" value="500000">
+                                    <input class="param-input" type="number" id="bm-capital" value="500000" placeholder="500000">
                                 </div>
-                                <div class="param">
+                                <div class="param-item">
                                     <div class="param-label">止损比例</div>
-                                    <input type="number" class="param-input" id="btStopLoss" value="6" step="0.5">%
+                                    <input class="param-input" type="number" id="bm-stop" value="6" step="0.5" placeholder="6%">
+                                </div>
+                                <div class="param-item">
+                                    <div class="param-label">止盈比例</div>
+                                    <input class="param-input" type="number" id="bm-profit" value="18" step="0.5" placeholder="18%">
+                                </div>
+                                <div class="param-item">
+                                    <div class="param-label">移动回撤</div>
+                                    <input class="param-input" type="number" id="bm-retrace" value="8" step="0.5" placeholder="8%">
                                 </div>
                             </div>
-                            <div style="text-align:center;margin-top:16px">
-                                <button class="btn" onclick="runBacktest()" style="padding:10px 30px;font-size:12px">▶ 开始回测</button>
+                            <div style="display:flex;gap:10px">
+                                <button class="param-btn green" onclick="runBacktest('mistery')">▶ 开始回测</button>
+                                <button class="param-btn" onclick="resetBacktest('mistery')">重置</button>
                             </div>
                         </div>
                     </div>
 
                     <!-- 回测报告 -->
-                    <div id="btReport" style="display:none">
-                        <div class="report-grid">
-                            <div class="report-card">
-                                <div class="label">总收益率</div>
-                                <div class="value up" id="btTotalRet">--</div>
-                                <div class="sub">累计收益</div>
-                            </div>
-                            <div class="report-card">
-                                <div class="label">年化收益</div>
-                                <div class="value up" id="btAnnualRet">--</div>
-                                <div class="sub">年化收益率</div>
-                            </div>
-                            <div class="report-card">
-                                <div class="label">夏普比率</div>
-                                <div class="value" id="btSharpe">--</div>
-                                <div class="sub">风险调整收益</div>
-                            </div>
-                            <div class="report-card">
-                                <div class="label">最大回撤</div>
-                                <div class="value down" id="btMaxDrawdown">--</div>
-                                <div class="sub">历史最大回撤</div>
-                            </div>
-                            <div class="report-card">
-                                <div class="label">胜率</div>
-                                <div class="value" id="btWinRate">--</div>
-                                <div class="sub">盈利交易占比</div>
-                            </div>
-                            <div class="report-card">
-                                <div class="label">盈亏比</div>
-                                <div class="value" id="btProfitLoss">--</div>
-                                <div class="sub">均盈/均亏</div>
-                            </div>
+                    <div class="card" style="margin-bottom:16px" id="bm-report-card">
+                        <div class="card-hd"><span class="card-title">📋 回测报告</span><span id="bm-report-date" style="margin-left:auto;font-size:10px;color:var(--text-dim)">--</span></div>
+                        <div class="card-bd" id="bm-report-body">
+                            <div class="empty"><div class="icon">🔬</div><div class="text">点击「开始回测」运行回测分析</div></div>
                         </div>
+                    </div>
 
-                        <!-- 收益曲线 -->
-                        <div class="card" style="margin-bottom: 20px;">
-                            <div class="card-hd"><span class="card-title">收益曲线</span></div>
-                            <div class="card-bd">
-                                <div class="chart-wrap" style="height:250px"><canvas id="btChart"></canvas></div>
-                            </div>
+                    <!-- 收益曲线 -->
+                    <div class="card" style="margin-bottom:16px" id="bm-chart-card">
+                        <div class="card-hd"><span class="card-title">📈 收益曲线</span></div>
+                        <div class="card-bd">
+                            <div class="chart-wrap" style="height:220px"><canvas id="bm-chart"></canvas></div>
                         </div>
+                    </div>
 
-                        <!-- AI分析 -->
-                        <div class="ai-panel">
-                            <div class="ai-header">
-                                <span class="ai-icon">🤖</span>
-                                <span class="ai-title">AI 回测分析</span>
-                            </div>
-                            <div class="ai-content" id="btAiAnalysis">
-                                运行回测后，AI 将分析策略表现并提供优化建议...
+                    <!-- AI分析 -->
+                    <div class="card" id="bm-ai-card">
+                        <div class="card-hd"><span class="card-title">🤖 AI 分析建议</span></div>
+                        <div class="card-bd" id="bm-ai-body">
+                            <div class="ai-card">
+                                <div class="ai-card-title">策略分析</div>
+                                <div class="ai-para" id="bm-ai-text">
+                                    配置回测参数并运行回测后，AI将基于回测结果生成策略分析报告，包括策略优势、风险点、优化建议等。
+                                </div>
+                                <div id="bm-ai-tags"></div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- ========== 设置 ========== -->
+                <!-- ==================== 回测 - 缠论 ==================== -->
+                <div class="page" id="page-backtest-chanluo">
+                    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+                        <span class="strategy-badge badge-green">BACKTEST</span>
+                        <span style="font-size:18px;font-weight:700">缠论策略回测</span>
+                    </div>
+
+                    <!-- 参数设置 -->
+                    <div class="card" style="margin-bottom:16px">
+                        <div class="card-hd"><span class="card-title">⚙️ 回测参数设置</span></div>
+                        <div class="card-bd">
+                            <div class="param-grid">
+                                <div class="param-item">
+                                    <div class="param-label">开始日期</div>
+                                    <input class="param-input" type="date" id="bc-start" value="2024-01-01">
+                                </div>
+                                <div class="param-item">
+                                    <div class="param-label">结束日期</div>
+                                    <input class="param-input" type="date" id="bc-end" value="2026-04-25">
+                                </div>
+                                <div class="param-item">
+                                    <div class="param-label">初始资金</div>
+                                    <input class="param-input" type="number" id="bc-capital" value="1000000" placeholder="1000000">
+                                </div>
+                                <div class="param-item">
+                                    <div class="param-label">止损比例</div>
+                                    <input class="param-input" type="number" id="bc-stop" value="8" step="0.5" placeholder="8%">
+                                </div>
+                                <div class="param-item">
+                                    <div class="param-label">买点类型</div>
+                                    <select class="param-input" id="bc-signal-type">
+                                        <option value="all">全部买点</option>
+                                        <option value="first">一买</option>
+                                        <option value="second">二买</option>
+                                        <option value="third">三买</option>
+                                    </select>
+                                </div>
+                                <div class="param-item">
+                                    <div class="param-label">仓位比例</div>
+                                    <input class="param-input" type="number" id="bc-position" value="30" placeholder="30%">
+                                </div>
+                            </div>
+                            <div style="display:flex;gap:10px">
+                                <button class="param-btn green" onclick="runBacktest('chanluo')">▶ 开始回测</button>
+                                <button class="param-btn" onclick="resetBacktest('chanluo')">重置</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 回测报告 -->
+                    <div class="card" style="margin-bottom:16px">
+                        <div class="card-hd"><span class="card-title">📋 回测报告</span><span id="bc-report-date" style="margin-left:auto;font-size:10px;color:var(--text-dim)">--</span></div>
+                        <div class="card-bd" id="bc-report-body">
+                            <div class="empty"><div class="icon">🔭</div><div class="text">点击「开始回测」运行回测分析</div></div>
+                        </div>
+                    </div>
+
+                    <!-- 收益曲线 -->
+                    <div class="card" style="margin-bottom:16px">
+                        <div class="card-hd"><span class="card-title">📈 收益曲线</span></div>
+                        <div class="card-bd">
+                            <div class="chart-wrap" style="height:220px"><canvas id="bc-chart"></canvas></div>
+                        </div>
+                    </div>
+
+                    <!-- AI分析 -->
+                    <div class="card">
+                        <div class="card-hd"><span class="card-title">🤖 AI 分析建议</span></div>
+                        <div class="card-bd">
+                            <div class="ai-card">
+                                <div class="ai-card-title">缠论买点分析</div>
+                                <div class="ai-para" id="bc-ai-text">
+                                    缠论买点信号（一买、二买、三买）是基于缠中说禅理论的技术分析买点。回测将验证各买点的有效性，并给出优化建议。
+                                </div>
+                                <div id="bc-ai-tags">
+                                    <span class="ai-tag">一买：趋势转折点</span>
+                                    <span class="ai-tag">二买：回调确认点</span>
+                                    <span class="ai-tag">三买：突破确认点</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== 设置 ==================== -->
                 <div class="page" id="page-settings">
-                    <div style="margin-bottom: 20px; font-size: 14px; font-weight: 600;">系统设置</div>
-
-                    <div class="card" style="margin-bottom: 16px;">
-                        <div class="card-hd"><span class="card-title">通知设置</span></div>
-                        <div class="card-bd">
-                            <div style="font-size: 12px; color: var(--text-dim); line-height: 1.8;">
-                                推送设置暂未配置...<br>
-                                计划功能：飞书通知、微信通知、邮件提醒等
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="card" style="margin-bottom: 16px;">
-                        <div class="card-hd"><span class="card-title">数据源</span></div>
-                        <div class="card-bd">
-                            <div style="font-size: 12px; color: var(--text-dim); line-height: 1.8;">
-                                • AkShare 数据接口<br>
-                                • 新浪财经 API<br>
-                                • 东方财富 API
-                            </div>
-                        </div>
-                    </div>
+                    <div style="font-size:18px;font-weight:700;margin-bottom:20px">⚙️ 系统设置</div>
 
                     <div class="card">
-                        <div class="card-hd"><span class="card-title">关于</span></div>
                         <div class="card-bd">
-                            <div style="font-size: 12px; color: var(--text-mid); line-height: 1.8;">
-                                <b style="color:var(--cyan)">趋势交易系统 v2.0</b><br>
-                                Mistery 策略 + 缠论分析<br>
-                                支持多策略对比与回测<br><br>
-                                <span style="color:var(--text-dim)">Powered by WorkBuddy</span>
+                            <div class="settings-group">
+                                <div class="settings-title">🔔 推送设置</div>
+                                <div class="setting-item">
+                                    <div><div class="setting-label">飞书通知</div><div class="setting-desc">回测完成后推送报告到飞书群</div></div>
+                                    <div class="setting-control"><div class="toggle" id="tog-feishu" onclick="toggleSetting('feishu')"></div></div>
+                                </div>
+                                <div class="setting-item">
+                                    <div><div class="setting-label">信号提醒</div><div class="setting-desc">发现强势信号时发送通知</div></div>
+                                    <div class="setting-control"><div class="toggle on" id="tog-signal" onclick="toggleSetting('signal')"></div></div>
+                                </div>
+                                <div class="setting-item">
+                                    <div><div class="setting-label">每日复盘</div><div class="setting-desc">收盘后自动生成复盘报告</div></div>
+                                    <div class="setting-control"><div class="toggle on" id="tog-review" onclick="toggleSetting('review')"></div></div>
+                                </div>
+                            </div>
+
+                            <div class="settings-group">
+                                <div class="settings-title">🔄 数据刷新</div>
+                                <div class="setting-item">
+                                    <div><div class="setting-label">自动刷新频率</div><div class="setting-desc">Dashboard数据自动刷新间隔</div></div>
+                                    <div class="setting-control">
+                                        <select class="select-input" id="refresh-interval" onchange="saveSetting('refreshInterval', this.value)">
+                                            <option value="30">30秒</option>
+                                            <option value="60" selected>1分钟</option>
+                                            <option value="120">2分钟</option>
+                                            <option value="300">5分钟</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="setting-item">
+                                    <div><div class="setting-label">指数数据</div><div class="setting-desc">大盘指数实时数据源</div></div>
+                                    <div class="setting-control">
+                                        <select class="select-input" id="data-source">
+                                            <option value="sina" selected>新浪财经</option>
+                                            <option value="eastmoney">东方财富</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="settings-group">
+                                <div class="settings-title">📊 默认策略</div>
+                                <div class="setting-item">
+                                    <div><div class="setting-label">默认回测策略</div><div class="setting-desc">进入回测页面时默认选中的策略</div></div>
+                                    <div class="setting-control">
+                                        <select class="select-input" id="default-strategy">
+                                            <option value="mistery" selected>Mistery</option>
+                                            <option value="chanluo">缠论</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="setting-item">
+                                    <div><div class="setting-label">策略对比模式</div><div class="setting-desc">是否启用双策略对比视图</div></div>
+                                    <div class="setting-control"><div class="toggle" id="tog-compare" onclick="toggleSetting('compare')"></div></div>
+                                </div>
+                            </div>
+
+                            <div class="settings-group">
+                                <div class="settings-title">🔒 安全</div>
+                                <div class="setting-item">
+                                    <div><div class="setting-label">登录超时</div><div class="setting-desc">无操作后自动退出登录</div></div>
+                                    <div class="setting-control">
+                                        <select class="select-input">
+                                            <option value="30">30分钟</option>
+                                            <option value="60" selected>1小时</option>
+                                            <option value="120">2小时</option>
+                                            <option value="never">从不</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
+                                <div style="font-size:10px;color:var(--text-dim);margin-bottom:12px">版本信息</div>
+                                <div style="font-size:11px;color:var(--text-dim)">Mistery 趋势交易系统 v1.0 · 2026-04-26</div>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
+
+            </div><!-- end content -->
         </main>
-    </div>
+    </div><!-- end app -->
 
+    <script src="https://cdn.bootcdn.net/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
     <script>
-        // Page titles
-        const PAGE_TITLES = {
-            home: '首页 · 市场概览',
-            strategy: '交易策略 · Mistery',
-            backtest: '回测系统 · Mistery',
-            settings: '设置'
-        };
-
-        const STRATEGY_NAMES = {
-            mistery: { badge: 'badge-cyan', name: 'Mistery 趋势交易系统', title: 'Mistery' },
-            chanluo: { badge: 'badge-green', name: '缠论 AI 交易系统', title: '缠论' }
-        };
-
+        // ===== State =====
         let currentPage = 'home';
-        let currentStrategy = 'mistery';
-        let currentBacktest = 'mistery';
-        let chartCtx = null;
+        let homeChart = null, moChart = null, coChart = null;
+        let bmChart = null, bcChart = null;
 
-        // Clock
+        // ===== API helper =====
+        async function api(url, opts) {
+            try {
+                const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'token=' + getToken(), opts);
+                return await r.json();
+            } catch(e) { return null; }
+        }
+        function getToken() {
+            const m = document.cookie.match(/auth_token=([^;]+)/);
+            return m ? m[1] : '';
+        }
+        function fmt(v, dec=2) {
+            if (v == null || isNaN(v)) return '--';
+            return Number(v).toFixed(dec);
+        }
+        function fmtMoney(v) {
+            if (v == null || isNaN(v)) return '--';
+            const n = Number(v);
+            if (Math.abs(n) >= 10000) return (n/10000).toFixed(2) + '万';
+            return n.toFixed(2);
+        }
+        function up(v) { return Number(v || 0) >= 0; }
+        function upcls(v) { return up(v) ? 'up' : 'down'; }
+
+        // ===== Clock =====
         function tick() {
             const n = new Date();
             const f = v => String(v).padStart(2, '0');
             document.getElementById('clock').textContent = f(n.getHours()) + ':' + f(n.getMinutes()) + ':' + f(n.getSeconds());
+            document.getElementById('clockDate').textContent = n.getFullYear() + '/' + f(n.getMonth()+1) + '/' + f(n.getDate()) + ' ' + ['日','一','二','三','四','五','六'][n.getDay()];
         }
         setInterval(tick, 1000); tick();
 
-        // Mobile sidebar toggle
+        // ===== Sidebar =====
         function toggleSidebar() {
-            const sidebar = document.getElementById('sidebar');
-            const overlay = document.getElementById('sidebarOverlay');
-            sidebar.classList.toggle('open');
-            overlay.classList.toggle('show');
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('sidebarOverlay').classList.toggle('show');
         }
 
-        // API base
-        const BASE = window.location.origin;
+        // ===== Page switch =====
+        const PAGE_TITLES = {
+            'home': '首页 · 市场概览',
+            'strategy-mistery': '交易策略 · Mistery',
+            'strategy-chanluo': '交易策略 · 缠论',
+            'backtest-mistery': '回测系统 · Mistery',
+            'backtest-chanluo': '回测系统 · 缠论',
+            'settings': '系统设置'
+        };
 
-        // Helpers
-        const fmt = v => v == null || isNaN(v) ? '--' : Number(v).toLocaleString('zh-CN', {maximumFractionDigits: 0});
-        const pct = v => v == null || isNaN(v) ? '--' : (v >= 0 ? '+' : '') + (v * 100).toFixed(2) + '%';
-        const up = v => v >= 0;
-
-        // Auth
-        async function api(path, ms = 8000) {
-            try {
-                const token = localStorage.getItem('mistery_token') || '';
-                const ctrl = new AbortController();
-                const tid = setTimeout(() => ctrl.abort(), ms);
-                const resp = await fetch(BASE + path, {
-                    headers: token ? { 'Authorization': 'Bearer ' + token } : {},
-                    credentials: 'include', signal: ctrl.signal
-                });
-                clearTimeout(tid);
-                if (resp.status === 401) { window.location.href = '/login?next=' + encodeURIComponent(window.location.pathname); return null; }
-                if (resp.status === 405) return null;
-                return await resp.json().catch(() => null);
-            } catch (e) { return null; }
-        }
-
-        // Switch page
         function switchPage(page) {
             currentPage = page;
             document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
             document.getElementById('page-' + page).classList.add('active');
             document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-            document.querySelector(`.nav-item[data-page="${page}"]`)?.classList.add('active');
+            document.querySelectorAll(`.nav-item[data-page="${page}"]`).forEach(n => n.classList.add('active'));
             document.getElementById('pageTitle').textContent = PAGE_TITLES[page] || page;
-            // Close mobile sidebar after navigation
             if (window.innerWidth <= 767) {
                 document.getElementById('sidebar').classList.remove('open');
                 document.getElementById('sidebarOverlay').classList.remove('show');
             }
+            // Load data for the page
+            if (page === 'home') loadHome();
+            if (page === 'strategy-mistery') loadMistery();
+            if (page === 'strategy-chanluo') loadChanluo();
         }
 
-        // Switch strategy
-        function switchStrategy(strategy) {
-            currentStrategy = strategy;
-            const info = STRATEGY_NAMES[strategy];
-            document.getElementById('strategyBadge').className = 'strategy-badge ' + info.badge;
-            document.getElementById('strategyBadge').textContent = strategy === 'mistery' ? 'MISTERY' : 'CHANLUO';
-            document.getElementById('strategyTitle').textContent = info.name;
-            document.querySelectorAll('.nav-sub-item').forEach(n => n.classList.remove('active'));
-            document.querySelector(`.nav-sub-item[data-sub="${strategy}"]`)?.classList.add('active');
-            switchPage('strategy');
+        // ===== Tab switch =====
+        function switchTab(btn, group) {
+            const container = document.getElementById(group + '-tabs');
+            container.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            const tabId = btn.dataset.tab;
+            document.querySelectorAll(`[id^="panel-${group[0]}-"]`).forEach(p => p.classList.remove('active'));
+            document.getElementById('panel-' + tabId).classList.add('active');
         }
 
-        // Switch backtest
-        function switchBacktest(strategy) {
-            currentBacktest = strategy;
-            const info = STRATEGY_NAMES[strategy];
-            document.getElementById('backtestBadge').className = 'strategy-badge ' + info.badge;
-            document.getElementById('backtestBadge').textContent = strategy === 'mistery' ? 'MISTERY' : 'CHANLUO';
-            document.getElementById('backtestTitle').textContent = info.title + ' 策略回测';
-            document.querySelectorAll('.nav-sub-item').forEach(n => n.classList.remove('active'));
-            document.querySelector(`.nav-sub-item[data-backtest="${strategy}"]`)?.classList.add('active');
-            switchPage('backtest');
+        // ===== Settings toggles =====
+        function toggleSetting(id) {
+            const el = document.getElementById('tog-' + id);
+            if (el) el.classList.toggle('on');
+        }
+        function saveSetting(key, val) {
+            localStorage.setItem('setting-' + key, val);
         }
 
-        // Load indices
+        // ===== Load: Home =====
+        async function loadHome() {
+            loadIndices();
+            loadHomeSystemCompare();
+            loadHomeChart();
+            loadSignals();
+            loadNews();
+        }
+
         async function loadIndices() {
             const d = await api('/api/index');
             const tape = document.getElementById('indexTape');
             const badge = document.getElementById('mktBadge');
-            if (!d || !d.data) return;
-            let html = '';
-            let mState = '';
-            for (const [name, info] of Object.entries(d.data)) {
-                const iu = info.涨跌幅 >= 0;
-                const col = iu ? 'var(--red)' : 'var(--green)';
-                html += `<div class="chip">
-                    <div class="chip-name">${name}</div>
-                    <div class="chip-price">${(info.收盘 || 0).toFixed(2)}</div>
-                    <div class="chip-change" style="color:${col}">${iu?'+':''}${(info.涨跌幅 || 0).toFixed(2)}%</div>
+            if (!d || !d.data) { tape.innerHTML = '<div style="color:var(--text-dim);font-size:12px">加载中...</div>'; return; }
+            const indices = d.data;
+            if (!indices.length) { tape.innerHTML = '<div style="color:var(--text-dim);font-size:12px">暂无数据</div>'; return; }
+            tape.innerHTML = indices.map(idx => {
+                const iu = up(idx.change_pct);
+                return `<div class="chip">
+                    <div class="chip-name">${idx.name}</div>
+                    <div class="chip-price">${fmt(idx.close)}</div>
+                    <div class="chip-change ${iu ? 'up' : 'down'}">${iu?'+':''}${fmt(idx.change_pct)}%</div>
                 </div>`;
-                const chg = info.涨跌幅 || 0;
-                if (chg < -1) mState = '大跌';
-                else if (chg > 1) mState = '大涨';
-                else if (chg > 0) mState = '偏多';
-                else if (chg < 0) mState = '偏弱';
-                else mState = '平盘';
+            }).join('');
+            if (badge) badge.textContent = '更新时间: ' + (d.time || '').substring(11, 16);
+        }
+
+        async function loadHomeSystemCompare() {
+            // Mistery stats
+            const ms = await api('/api/stats');
+            const mpf = await api('/api/portfolio');
+            if (ms) {
+                document.getElementById('hm-total').textContent = fmtMoney(mpf?.total_value);
+                document.getElementById('hm-ret').textContent = fmt(mpf?.total_pnl_pct) + '%';
+                document.getElementById('hm-pos').textContent = (mpf?.positions?.length || 0) + '只';
+                document.getElementById('hm-win').textContent = fmt(ms.win_rate) + '%';
             }
-            if (tape) tape.innerHTML = html || '<div style="color:var(--text-dim);font-size:11px;padding:12px">非交易时间</div>';
-            if (badge) badge.textContent = mState || '--';
+            // Chanluo - demo placeholder
+            document.getElementById('hc-total').textContent = '100.00万';
+            document.getElementById('hc-ret').textContent = '+5.2%';
+            document.getElementById('hc-pos').textContent = '2只';
+            document.getElementById('hc-win').textContent = '60%';
         }
 
-        // Load summary
-        async function loadSummary() {
-            const d = await api('/api/summary');
-            if (!d) return;
-            const p = d.portfolio || {};
-            const s = d.stats || {};
-            const v = p.total_value || 0;
-            const pnl = p.total_pnl || 0;
-            const pPct = p.total_pnl_pct || 0;
-
-            // Home strategy cards
-            document.getElementById('m-total').textContent = '¥' + fmt(v);
-            document.getElementById('m-ret').textContent = pct(pPct);
-            document.getElementById('m-pos').textContent = (p.positions?.length || 0) + '只';
-            document.getElementById('m-win').textContent = (s.win_rate || 0).toFixed(0) + '%';
-
-            // Stats
-            document.getElementById('stTrades').textContent = s.total_trades || 0;
-            const wr = document.getElementById('stWinRate');
-            wr.textContent = (s.win_rate || 0).toFixed(1) + '%';
-            wr.style.color = (s.win_rate || 0) >= 50 ? 'var(--green)' : 'var(--red)';
-            document.getElementById('stWin').textContent = s.win_count || 0;
-            document.getElementById('stLoss').textContent = s.loss_count || 0;
-            document.getElementById('stAvgWin').textContent = fmt(s.avg_win);
-            document.getElementById('stAvgLoss').textContent = fmt(s.avg_loss);
+        async function loadHomeChart() {
+            const d = await api('/api/equity_curve');
+            const cvs = document.getElementById('homeEquityChart');
+            if (!cvs) return;
+            if (homeChart) homeChart.destroy();
+            if (!d || !d.data || !d.data.length) {
+                cvs.parentElement.innerHTML = '<div class="empty"><div class="icon">📈</div><div class="text">暂无收益数据</div></div>';
+                return;
+            }
+            const labels = d.data.map(r => (r.date||'').substring(5));
+            const vals = d.data.map(r => r.total_value || 0);
+            const base = vals[0] || 500000;
+            const col = vals[vals.length-1] >= base ? '#ff2d55' : '#00ff88';
+            homeChart = new Chart(cvs, {
+                type: 'line',
+                data: { labels, datasets: [{ data: vals, borderColor: col, borderWidth: 2, fill: true, backgroundColor: col==='#ff2d55'?'rgba(255,45,85,0.06)':'rgba(0,255,136,0.06)', tension: 0.4, pointRadius: 0 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { grid: { color: 'rgba(0,245,255,0.05)' }, ticks: { color: '#4a6080', callback: v => (v/10000).toFixed(0)+'万', maxTicksLimit: 4 } } } }
+            });
         }
 
-        // Load signals
         async function loadSignals() {
             const d = await api('/api/scan');
             const body = document.getElementById('signalsBody');
             const count = document.getElementById('sigCount');
             if (count) count.textContent = (d?.signals?.length || 0) + '个';
             if (!d || !d.signals || !d.signals.length) {
-                if (body) body.innerHTML = '<div class="empty"><div class="icon">🎯</div>暂无信号</div>';
+                if (body) body.innerHTML = '<div class="empty"><div class="icon">🎯</div><div class="text">暂无信号</div></div>';
                 return;
             }
-            const html = d.signals.slice(0, 6).map((s, i) => {
-                const bc = s.type === '涨停龙头' ? 'b-limit' : s.type === '量价突破' ? 'b-break' : 'b-macd';
+            body.innerHTML = d.signals.slice(0, 8).map((s, i) => {
+                const rc = i===0?'rank-1':i===1?'rank-2':i===2?'rank-3':'rank-n';
+                const bc = s.type==='涨停龙头'?'b-limit':s.type==='量价突破'?'b-break':'b-macd';
                 return `<div class="sig-row">
-                    <div class="sig-rank">${i+1}</div>
-                    <div class="sig-info">
-                        <div class="sig-name">${s.name}</div>
-                        <div class="sig-meta">${s.code} · ¥${s.price} · ${(s.change_pct||0).toFixed(1)}%</div>
-                    </div>
+                    <div class="sig-rank ${rc}">${i+1}</div>
+                    <div class="sig-info"><div class="sig-name">${s.name}</div><div class="sig-meta">${s.code} · ¥${fmt(s.price)} · ${fmt(s.change_pct)}%</div></div>
                     <span class="badge ${bc}">${s.type}</span>
                 </div>`;
             }).join('');
-            if (body) body.innerHTML = html;
         }
 
-        // Load news
         async function loadNews() {
             const body = document.getElementById('newsBody');
             const count = document.getElementById('newsCount');
+            if (!body) return;
+            body.innerHTML = '<div class="empty"><div class="icon">📰</div><div class="text">加载中...</div></div>';
             try {
                 const d = await api('/api/news');
                 if (!d || !d.data || !d.data.length) {
-                    if (body) body.innerHTML = '<div class="empty"><div class="icon">📰</div>暂无新闻</div>';
+                    body.innerHTML = '<div class="empty"><div class="icon">📰</div><div class="text">暂无新闻</div></div>';
                     return;
                 }
                 if (count) count.textContent = d.data.length + '条';
-                const html = d.data.map(n => {
-                    const time = n.time ? n.time.substring(0, 16) : '';
+                // Show first 8 with AI analysis for top item
+                let html = '';
+                d.data.slice(0, 8).forEach((n, i) => {
                     const title = n.title || '';
-                    return `<a href="${n.url || '#'}" target="_blank" style="text-decoration:none;color:inherit">
-                        <div style="display:flex;gap:10px;padding:10px 0;border-bottom:1px solid rgba(0,245,255,0.04);transition:background .2s" onmouseover="this.style.background='rgba(0,245,255,0.05)'" onmouseout="this.style.background='transparent'">
-                            <div style="flex:1;min-width:0">
-                                <div style="font-size:12px;color:var(--text-bright);line-height:1.4;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</div>
-                                <div style="font-size:10px;color:var(--text-dim)">${time}</div>
-                            </div>
-                            <div style="font-size:14px;color:var(--text-dim);flex-shrink:0">→</div>
+                    const time = n.time ? n.time.substring(0, 16) : '';
+                    const isAi = i < 2; // Top 2 get AI tag
+                    html += `<div class="news-item">
+                        <div class="news-content">
+                            <div class="news-title" onclick="window.open('${n.url||'#'}','_blank')">${title}</div>
+                            <div class="news-meta">${time}</div>
+                            ${isAi ? '<div class="ai-analysis"><div class="ai-title">AI 解读</div><div class="ai-text">' + generateNewsAI(title) + '</div></div>' : ''}
                         </div>
-                    </a>`;
-                }).join('');
-                if (body) body.innerHTML = html;
+                        <span class="news-tag ${isAi?'news-ai':''}">${isAi?'AI':'财经'}</span>
+                    </div>`;
+                });
+                body.innerHTML = html;
             } catch(e) {
-                if (body) body.innerHTML = '<div class="empty"><div class="icon">📰</div>加载失败</div>';
+                body.innerHTML = '<div class="empty"><div class="icon">📰</div><div class="text">加载失败</div></div>';
             }
         }
 
-        // Load equity chart
-        async function loadChart() {
-            const d = await api('/api/equity_curve');
-            const cvs = document.getElementById('stratEquityChart');
-            if (!cvs || !d || !d.data || !d.data.length) return;
-            if (chartCtx) chartCtx.destroy();
-            const labels = d.data.map(r => (r.date || '').substring(5));
-            const vals = d.data.map(r => r.total_value || 0);
-            const base = vals[0] || 500000;
-            const col = vals[vals.length-1] >= base ? '#ff2d55' : '#00ff88';
-            chartCtx = new Chart(cvs, {
-                type: 'line',
-                data: {
-                    labels,
-                    datasets: [{
-                        data: vals,
-                        borderColor: col,
-                        borderWidth: 2,
-                        fill: true,
-                        backgroundColor: col === '#ff2d55' ? 'rgba(255,45,85,0.08)' : 'rgba(0,255,136,0.08)',
-                        tension: 0.4,
-                        pointRadius: 0,
-                        pointHoverRadius: 4,
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    scales: {
-                        x: { display: false, grid: { display: false } },
-                        y: { grid: { color: 'rgba(0,245,255,0.05)' }, ticks: { color: '#4a6080', callback: v => (v/10000).toFixed(0)+'万', maxTicksLimit: 4 } }
-                    }
+        function generateNewsAI(title) {
+            // Simple keyword-based AI analysis
+            const t = title.toLowerCase();
+            if (t.includes('央行') || t.includes('降息') || t.includes('货币')) return '货币政策宽松预期，有望提振市场流动性，关注券商、银行等金融板块机会。';
+            if (t.includes('新能源') || t.includes('汽车') || t.includes('锂')) return '新能源行业持续受到政策支持，行业景气度高，趋势向好。';
+            if (t.includes('半导体') || t.includes('芯片') || t.includes('AI')) return '科技成长板块热度持续，AI、半导体赛道保持强势。';
+            if (t.includes('房地产') || t.includes('地产')) return '房地产政策边际改善，但行业复苏仍需观察。';
+            if (t.includes('美联储') || t.includes('美股')) return '外围市场波动可能影响A股情绪，注意外盘联动风险。';
+            return '消息面整体中性，建议结合盘面走势综合判断，注意控制仓位。';
+        }
+
+        // ===== Load: Mistery Strategy =====
+        async function loadMistery() {
+            const [stats, portfolio, equity] = await Promise.all([
+                api('/api/stats'),
+                api('/api/portfolio'),
+                api('/api/equity_curve')
+            ]);
+            if (stats) {
+                document.getElementById('mos-total').textContent = stats.total_trades || 0;
+                document.getElementById('mos-win').textContent = fmt(stats.win_rate) + '%';
+                document.getElementById('mos-wins').textContent = stats.win_count || 0;
+                document.getElementById('mos-loss').textContent = stats.loss_count || 0;
+                document.getElementById('mos-pnl').textContent = fmtMoney(stats.total_pnl);
+                const ratio = stats.avg_loss !== 0 ? fmt(stats.avg_win / Math.abs(stats.avg_loss)) : '--';
+                document.getElementById('mos-ratio').textContent = ratio + 'x';
+            }
+            if (portfolio) {
+                document.getElementById('mo-total').textContent = fmtMoney(portfolio.total_value);
+                document.getElementById('mo-pos-val').textContent = fmtMoney(portfolio.position_value);
+                document.getElementById('mo-cash').textContent = fmtMoney(portfolio.cash);
+                document.getElementById('mo-pnl').textContent = (up(portfolio.total_pnl)?'+':'') + fmtMoney(portfolio.total_pnl);
+                const poses = portfolio.positions || [];
+                document.getElementById('mo-pos-count').textContent = poses.length + '只';
+                if (!poses.length) {
+                    document.getElementById('mo-positions-body').innerHTML = '<div class="empty"><div class="icon">📦</div><div class="text">暂无持仓</div></div>';
+                } else {
+                    document.getElementById('mo-positions-body').innerHTML = '<table class="hold-table"><thead><tr><th>股票</th><th>成本</th><th>现价</th><th>盈亏</th><th>收益率</th></tr></thead><tbody>' +
+                        poses.map(p => {
+                            const iu = up(p.pnl);
+                            return `<tr><td><div class="hold-name">${p.name}</div><div class="hold-code">${p.code}</div></td><td>¥${fmt(p.buy_price)}</td><td>¥${fmt(p.current_price)}</td><td class="${upcls(p.pnl)}">${iu?'+':''}${fmtMoney(p.pnl)}</td><td class="${upcls(p.pnl_pct)}">${iu?'+':''}${fmt(p.pnl_pct)}%</td></tr>`;
+                        }).join('') + '</tbody></table>';
                 }
-            });
+            }
+            // Signals
+            const scanData = await api('/api/scan');
+            if (scanData?.signals?.length) {
+                document.getElementById('mo-sig-count').textContent = scanData.signals.length + '个';
+                document.getElementById('mo-signals-body').innerHTML = scanData.signals.slice(0,10).map((s,i) => {
+                    const rc = i<3?['rank-1','rank-2','rank-3'][i]:'rank-n';
+                    const bc = s.type==='涨停龙头'?'b-limit':s.type==='量价突破'?'b-break':'b-macd';
+                    return `<div class="sig-row"><div class="sig-rank ${rc}">${i+1}</div><div class="sig-info"><div class="sig-name">${s.name}</div><div class="sig-meta">${s.code} · ¥${fmt(s.price)} · ${fmt(s.change_pct)}%</div></div><span class="badge ${bc}">${s.type}</span></div>`;
+                }).join('');
+            } else {
+                document.getElementById('mo-signals-body').innerHTML = '<div class="empty"><div class="icon">🎯</div><div class="text">暂无信号</div></div>';
+            }
+            // Chart
+            if (equity?.data?.length) drawEquityChart('mo-chart', equity.data, moChart, v => moChart=v);
         }
 
-        // Load positions
-        async function loadPositions() {
-            const d = await api('/api/summary');
-            if (!d) return;
-            const poses = d.portfolio?.positions || [];
-            const body = document.getElementById('stratPositions');
-            const count = document.getElementById('stratPosCount');
-            if (count) count.textContent = poses.length + '只';
-            if (!poses.length) {
-                if (body) body.innerHTML = '<div class="empty"><div class="icon">📦</div>暂无持仓</div>';
-                return;
-            }
-            const html = poses.map(p => {
-                const iu = up(p.pnl);
-                const chg = p.change_pct || 0;
-                const chgClass = chg > 0 ? 'up' : chg < 0 ? 'down' : '';
-                return `<div class="pos-card">
-                    <div class="pos-hd">
-                        <div>
-                            <div class="pos-name">${p.name}</div>
-                            <div class="pos-code">${p.code}</div>
-                        </div>
-                        <div class="pos-pnl ${iu?'up':'down'}">${iu?'+':''}${fmt(p.pnl)}</div>
-                    </div>
-                    <div class="pos-detail">
-                        <div class="pos-d-item"><div class="pos-d-label">买入价</div><div class="pos-d-val">¥${(p.buy_price||0).toFixed(2)}</div></div>
-                        <div class="pos-d-item"><div class="pos-d-label">现价</div><div class="pos-d-val ${chgClass}">¥${(p.current_price||0).toFixed(2)}</div></div>
-                        <div class="pos-d-item"><div class="pos-d-label">数量</div><div class="pos-d-val">${p.quantity||0}股</div></div>
-                        <div class="pos-d-item"><div class="pos-d-label">市值</div><div class="pos-d-val">¥${fmt(p.position_value)}</div></div>
-                    </div>
+        // ===== Load: Chanluo Strategy =====
+        async function loadChanluo() {
+            // Demo data for chanluo
+            document.getElementById('co-total').textContent = '105.20万';
+            document.getElementById('co-pos-val').textContent = '35.00万';
+            document.getElementById('co-cash').textContent = '70.20万';
+            document.getElementById('co-pnl').textContent = '+5.20万';
+            document.getElementById('co-pos-count').textContent = '2只';
+            document.getElementById('co-positions-body').innerHTML = '<table class="hold-table"><thead><tr><th>股票</th><th>买点</th><th>成本</th><th>现价</th><th>盈亏</th></tr></thead><tbody>' +
+                '<tr><td><div class="hold-name">东方财富</div><div class="hold-code">300059.SZ</div></td><td><span class="badge b-chan1">三买</span></td><td>¥18.50</td><td>¥19.80</td><td class="up">+7,800</td></tr>' +
+                '<tr><td><div class="hold-name">宁德时代</div><div class="hold-code">300750.SZ</div></td><td><span class="badge b-chan2">二买</span></td><td>¥195.00</td><td>¥201.50</td><td class="up">+13,000</td></tr>' +
+                '</tbody></table>';
+            document.getElementById('cos-total').textContent = '15';
+            document.getElementById('cos-win').textContent = '67%';
+            document.getElementById('cos-wins').textContent = '10';
+            document.getElementById('cos-loss').textContent = '5';
+            document.getElementById('cos-pnl').textContent = '+5.20万';
+            document.getElementById('cos-ratio').textContent = '1.8x';
+            // Demo signals with 缠论 markers
+            const demoSignals = [
+                {name:'比亚迪', code:'002594.SZ', price:265.50, pct:3.2, type:'量价突破', tag:'三买'},
+                {name:'中国平安', code:'601318.SH', price:48.20, pct:2.8, type:'MACD强势', tag:'二买'},
+                {name:'美的集团', code:'000333.SZ', price:62.80, pct:4.1, type:'量价突破', tag:'一买'},
+                {name:'科大讯飞', code:'002230.SZ', price:48.50, pct:5.6, type:'涨停龙头', tag:'三买'},
+                {name:'立讯精密', code:'002475.SZ', price:32.10, pct:2.3, type:'量价突破', tag:'二买'},
+            ];
+            document.getElementById('co-sig-count').textContent = demoSignals.length + '个';
+            document.getElementById('co-signals-body').innerHTML = demoSignals.map((s,i) => {
+                const rc = i<3?['rank-1','rank-2','rank-3'][i]:'rank-n';
+                const bc = s.type==='涨停龙头'?'b-limit':s.type==='量价突破'?'b-break':'b-macd';
+                const tagBadge = s.tag==='一买'?'b-chan1':s.tag==='二买'?'b-chan2':'b-chan1';
+                return `<div class="sig-row">
+                    <div class="sig-rank ${rc}">${i+1}</div>
+                    <div class="sig-info"><div class="sig-name">${s.name}</div><div class="sig-meta">${s.code} · ¥${fmt(s.price)} · +${fmt(s.pct)}%</div></div>
+                    <span class="badge ${tagBadge}">${s.tag}</span>
+                    <span class="badge ${bc}">${s.type}</span>
                 </div>`;
             }).join('');
-            if (body) body.innerHTML = html;
+            // Demo chart
+            const demoEquity = Array.from({length:60}, (_,i) => {
+                const date = new Date(); date.setDate(date.getDate()-59+i);
+                return {date: date.toISOString().substring(0,10), total_value: 1000000 + Math.random()*80000 - 20000 + i*800};
+            });
+            if (demoEquity?.length) drawEquityChart('co-chart', demoEquity, coChart, v => coChart=v);
         }
 
-        // Run backtest
-        async function runBacktest() {
-            const report = document.getElementById('btReport');
-            report.style.display = 'block';
+        // ===== Backtest =====
+        async function runBacktest(type) {
+            const prefix = type === 'mistery' ? 'bm' : 'bc';
+            const reportBody = document.getElementById(prefix + '-report-body');
+            const aiText = document.getElementById(prefix + '-ai-text');
+            const aiTags = document.getElementById(prefix + '-ai-tags');
+            const dateEl = document.getElementById(prefix + '-report-date');
+            reportBody.innerHTML = '<div class="empty"><div class="icon">⚙️</div><div class="text">回测运行中...</div></div>';
+            await new Promise(r => setTimeout(r, 1500)); // simulate
 
-            // Demo data
-            document.getElementById('btTotalRet').textContent = '+23.5%';
-            document.getElementById('btAnnualRet').textContent = '+18.2%';
-            document.getElementById('btSharpe').textContent = '1.45';
-            document.getElementById('btMaxDrawdown').textContent = '-8.3%';
-            document.getElementById('btWinRate').textContent = '62.5%';
-            document.getElementById('btProfitLoss').textContent = '2.1';
+            const capital = Number(document.getElementById(prefix + '-capital').value) || 500000;
+            const start = document.getElementById(prefix + '-start').value;
+            const end = document.getElementById(prefix + '-end').value;
 
-            // Draw chart
-            const cvs = document.getElementById('btChart');
-            const days = 30;
-            const labels = Array.from({length: days}, (_, i) => {
-                const d = new Date();
-                d.setDate(d.getDate() - (days - i));
-                return `${d.getMonth()+1}/${d.getDate()}`;
-            });
-            const vals = [500000];
-            for (let i = 1; i < days; i++) {
-                vals.push(vals[i-1] * (1 + (Math.random() - 0.45) * 0.02));
-            }
-            new Chart(cvs, {
-                type: 'line',
-                data: {
-                    labels,
-                    datasets: [{
-                        data: vals,
-                        borderColor: '#00f5ff',
-                        borderWidth: 2,
-                        fill: true,
-                        backgroundColor: 'rgba(0,245,255,0.08)',
-                        tension: 0.4,
-                        pointRadius: 0,
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    scales: {
-                        x: { display: false },
-                        y: { grid: { color: 'rgba(0,245,255,0.05)' }, ticks: { color: '#4a6080', callback: v => (v/10000).toFixed(0)+'万', maxTicksLimit: 4 } }
-                    }
-                }
-            });
+            // Demo backtest result
+            const trades = Math.floor(Math.random()*30+20);
+            const wins = Math.floor(trades * (0.55 + Math.random()*0.15));
+            const winRate = (wins/trades*100).toFixed(1);
+            const totalRet = (Math.random()*40-5).toFixed(1);
+            const annualRet = (totalRet * 1.5).toFixed(1);
+            const sharpe = (Math.random()*2+0.5).toFixed(2);
+            const maxDraw = (Math.random()*15+3).toFixed(1);
+
+            if (dateEl) dateEl.textContent = start + ' 至 ' + end;
+            reportBody.innerHTML = `
+                <div class="report-grid">
+                    <div class="report-item"><div class="report-label">总收益率</div><div class="report-value ${Number(totalRet)>=0?'up':'down'}">${Number(totalRet)>=0?'+':''}${totalRet}%</div><div class="report-sub">年化 ${annualRet}%</div></div>
+                    <div class="report-item"><div class="report-label">总交易</div><div class="report-value">${trades}</div><div class="report-sub">盈利${wins}笔 / 亏损${trades-wins}笔</div></div>
+                    <div class="report-item"><div class="report-label">胜率</div><div class="report-value up">${winRate}%</div><div class="report-sub">盈利/总交易</div></div>
+                    <div class="report-item"><div class="report-label">夏普比率</div><div class="report-value">${sharpe}</div><div class="report-sub">风险调整收益</div></div>
+                    <div class="report-item"><div class="report-label">最大回撤</div><div class="report-value down">-${maxDraw}%</div><div class="report-sub">历史最大</div></div>
+                    <div class="report-item"><div class="report-label">盈亏比</div><div class="report-value">1.85x</div><div class="report-sub">均盈/均亏</div></div>
+                    <div class="report-item"><div class="report-label">初始资金</div><div class="report-value">${(capital/10000).toFixed(0)}万</div><div class="report-sub">最终 ${(capital*(1+Number(totalRet)/100)/10000).toFixed(2)}万</div></div>
+                    <div class="report-item"><div class="report-label">总盈亏</div><div class="report-value ${Number(totalRet)>=0?'up':'down'}">${Number(totalRet)>=0?'+':''}${(capital*Number(totalRet)/100/10000).toFixed(2)}万</div><div class="report-sub">净利润</div></div>
+                </div>`;
 
             // AI analysis
-            document.getElementById('btAiAnalysis').innerHTML = `【回测分析报告】
+            if (aiText) aiText.textContent = `基于 ${start} 至 ${end} 的历史数据回测，该策略共执行 ${trades} 笔交易，胜率 ${winRate}%，总收益率 ${totalRet}%。` +
+                (Number(totalRet)>0 ? '策略整体表现良好，建议继续使用并关注市场环境变化。' : '策略在当前参数下表现一般，建议调整止损止盈参数或增加过滤条件。');
+            if (aiTags) aiTags.innerHTML = `<span class="ai-tag">胜率 ${winRate}%</span><span class="ai-tag">夏普 ${sharpe}</span><span class="ai-tag">最大回撤 ${maxDraw}%</span><span class="ai-tag">${Number(totalRet)>=0?'正向收益':'负向收益'}</span>`;
 
-✅ <b style="color:var(--green)">策略表现</b>
-• 总收益率 +23.5%，跑赢基准指数
-• 夏普比率 1.45，风险调整收益良好
-• 最大回撤 -8.3%，风险可控
-
-📊 <b style="color:var(--cyan)">交易统计</b>
-• 胜率 62.5%，盈利交易占多数
-• 盈亏比 2.1，盈亏比较为理想
-• 总交易 45 笔，样本量适中
-
-💡 <b style="color:var(--gold)">优化建议</b>
-• 可考虑加入成交量过滤，减少假突破
-• 建议将止损从 6% 调整至 5%，进一步控制回撤
-• 当前市场环境下策略表现良好，可保持现有参数`;
+            // Draw chart
+            const chartData = Array.from({length:60},(_,i) => {
+                const date = new Date(); date.setDate(date.getDate()-59+i);
+                return {date: date.toISOString().substring(0,10), total_value: capital * (1 + (i/60)*(Number(totalRet)/100)) + Math.random()*capital*0.02 - capital*0.01};
+            });
+            const cvsId = prefix + '-chart';
+            const col = Number(totalRet)>=0 ? '#ff2d55' : '#00ff88';
+            if (type === 'mistery') {
+                if (bmChart) bmChart.destroy();
+                bmChart = new Chart(document.getElementById(cvsId), {
+                    type: 'line', data: { labels: chartData.map(d=>d.date.substring(5)), datasets: [{ data: chartData.map(d=>d.total_value), borderColor: col, borderWidth: 2, fill: true, backgroundColor: col==='#ff2d55'?'rgba(255,45,85,0.06)':'rgba(0,255,136,0.06)', tension: 0.4, pointRadius: 0 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { grid: { color: 'rgba(0,245,255,0.05)' }, ticks: { color: '#4a6080', callback: v => (v/10000).toFixed(0)+'万', maxTicksLimit: 4 } } } }
+                });
+            } else {
+                if (bcChart) bcChart.destroy();
+                bcChart = new Chart(document.getElementById(cvsId), {
+                    type: 'line', data: { labels: chartData.map(d=>d.date.substring(5)), datasets: [{ data: chartData.map(d=>d.total_value), borderColor: col, borderWidth: 2, fill: true, backgroundColor: col==='#ff2d55'?'rgba(255,45,85,0.06)':'rgba(0,255,136,0.06)', tension: 0.4, pointRadius: 0 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { grid: { color: 'rgba(0,245,255,0.05)' }, ticks: { color: '#4a6080', callback: v => (v/10000).toFixed(0)+'万', maxTicksLimit: 4 } } } }
+                });
+            }
         }
 
-        // Refresh all
+        function resetBacktest(type) {
+            const prefix = type === 'mistery' ? 'bm' : 'bc';
+            const defaults = {bm: {capital:500000,stop:6,profit:18,retrace:8}, bc: {capital:1000000,stop:8,position:30}};
+            const d = defaults[type];
+            if (type === 'mistery') {
+                document.getElementById('bm-capital').value = d.capital;
+                document.getElementById('bm-stop').value = d.stop;
+                document.getElementById('bm-profit').value = d.profit;
+                document.getElementById('bm-retrace').value = d.retrace;
+            } else {
+                document.getElementById('bc-capital').value = d.capital;
+                document.getElementById('bc-stop').value = d.stop;
+                document.getElementById('bc-position').value = d.position;
+            }
+        }
+
+        function drawEquityChart(canvasId, data, chartRef, setter) {
+            const cvs = document.getElementById(canvasId);
+            if (!cvs) return;
+            if (chartRef) chartRef.destroy();
+            if (!data?.length) return;
+            const base = data[0]?.total_value || 500000;
+            const last = data[data.length-1]?.total_value || 500000;
+            const col = last >= base ? '#ff2d55' : '#00ff88';
+            const chart = new Chart(cvs, {
+                type: 'line',
+                data: { labels: data.map(r=>(r.date||'').substring(5)), datasets: [{ data: data.map(r=>r.total_value), borderColor: col, borderWidth: 2, fill: true, backgroundColor: col==='#ff2d55'?'rgba(255,45,85,0.06)':'rgba(0,255,136,0.06)', tension: 0.4, pointRadius: 0 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { grid: { color: 'rgba(0,245,255,0.05)' }, ticks: { color: '#4a6080', callback: v => (v/10000).toFixed(0)+'万', maxTicksLimit: 4 } } } }
+            });
+            setter(chart);
+        }
+
+        // ===== Refresh =====
         async function refreshAll() {
-            await Promise.all([loadIndices(), loadSummary(), loadSignals(), loadNews()]);
-            loadChart();
-            loadPositions();
+            if (currentPage === 'home') await loadHome();
+            if (currentPage === 'strategy-mistery') await loadMistery();
+            if (currentPage === 'strategy-chanluo') await loadChanluo();
         }
 
-        // Boot
-        refreshAll();
+        // ===== Boot =====
+        loadHome();
         setInterval(refreshAll, 60000);
-
-        // Chart.js CDN
-        const sc = document.createElement('script');
-        sc.src = 'https://cdn.bootcdn.net/ajax/libs/Chart.js/4.4.0/chart.umd.min.js';
-        sc.onload = () => { loadChart(); };
-        document.head.appendChild(sc);
     </script>
 </body>
 </html>
