@@ -11,6 +11,10 @@ from datetime import datetime, timedelta
 import warnings
 import logging
 import json
+import sys
+import os
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 warnings.filterwarnings('ignore')
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -18,6 +22,53 @@ logger = logging.getLogger(__name__)
 
 # ============ HTTP Session（全局复用，避免重复建连）===========
 _http_session = None
+
+# ============ 实时价格缓存（避免重复网络请求）===========
+_realtime_prices_cache = {}
+_realtime_prices_cache_time = None
+_realtime_prices_cache_expire = 60  # 缓存有效期60秒
+
+# ============ 股票交易时间配置 ============
+MARKET_OPEN_TIME = datetime.strptime("09:30", "%H:%M").time()
+MARKET_CLOSE_TIME = datetime.strptime("15:00", "%H:%M").time()
+LUNCH_START_TIME = datetime.strptime("11:30", "%H:%M").time()
+LUNCH_END_TIME = datetime.strptime("13:00", "%H:%M").time()
+
+def is_market_open():
+    """判断当前是否处于交易时间"""
+    now = datetime.now()
+    current_time = now.time()
+    weekday = now.weekday()  # 0=周一, 6=周日
+    
+    # 周末不开盘
+    if weekday >= 5:
+        return False
+    
+    # 上午盘：9:30-11:30
+    if MARKET_OPEN_TIME <= current_time < LUNCH_START_TIME:
+        return True
+    
+    # 下午盘：13:00-15:00
+    if LUNCH_END_TIME <= current_time < MARKET_CLOSE_TIME:
+        return True
+    
+    return False
+
+def is_market_closed():
+    """判断当日是否已收盘"""
+    now = datetime.now()
+    current_time = now.time()
+    return current_time >= MARKET_CLOSE_TIME
+
+def get_today_str():
+    """获取今日日期字符串 YYYYMMDD"""
+    return datetime.now().strftime("%Y%m%d")
+
+def clear_prices_cache():
+    """清空实时价格缓存"""
+    global _realtime_prices_cache, _realtime_prices_cache_time
+    _realtime_prices_cache = {}
+    _realtime_prices_cache_time = None
 
 def get_session():
     global _http_session
@@ -217,6 +268,119 @@ class MarketScanner:
         results.sort(key=lambda x: x['score'], reverse=True)
         return results[:limit]
 
+    def get_realtime_prices(self, codes, force_refresh=False):
+        """批量获取实时价格（东方财富）- 带智能缓存
+        
+        根据市场状态决定是否获取：
+        1. 未开盘时：返回空字典
+        2. 收盘后：获取一次并存入数据库，当日不再获取
+        3. 盘中：正常获取（可通过force_refresh强制刷新）
+        """
+        global _realtime_prices_cache, _realtime_prices_cache_time
+        
+        if not codes:
+            return {}
+            
+        # 检查是否已收盘且今日数据已保存
+        if is_market_closed():
+            today = get_today_str()
+            # 检查今日是否已经获取过数据
+            if hasattr(self, '_today_data_saved') and self._today_data_saved == today:
+                logger.info("⏭️ 今日数据已保存，跳过获取")
+                # 尝试从缓存返回
+                if _realtime_prices_cache_time is not None:
+                    result = {}
+                    for code in codes:
+                        if code in _realtime_prices_cache:
+                            result[code] = _realtime_prices_cache[code]
+                    return result
+                return {}
+        
+        # 未开盘时不获取数据
+        if not is_market_open() and not is_market_closed():
+            logger.info("⏭️ 非交易时间，跳过获取实时价格")
+            return {}
+            
+        # 检查缓存是否有效（非强制刷新时）
+        now = datetime.now()
+        if not force_refresh and _realtime_prices_cache_time is not None:
+            elapsed = (now - _realtime_prices_cache_time).total_seconds()
+            if elapsed < _realtime_prices_cache_expire:
+                # 缓存有效，直接返回请求的代码
+                result = {}
+                for code in codes:
+                    if code in _realtime_prices_cache:
+                        result[code] = _realtime_prices_cache[code]
+                return result
+        
+        # 需要获取新数据
+        try:
+            df = ak.stock_zh_a_spot_em()
+            if df is None or df.empty:
+                logger.warning("❌ 实时价格获取失败：返回空数据")
+                return {}
+            
+            result = {}
+            for code in codes:
+                row = df[df['代码'] == code]
+                if not row.empty:
+                    result[code] = {
+                        'price': float(row['最新价'].values[0]),
+                        'change_pct': float(row['涨跌幅'].values[0]),
+                        'volume': float(row['成交额'].values[0]),
+                        'turnover': float(row['换手率'].values[0]),
+                    }
+            
+            # 更新缓存
+            _realtime_prices_cache = result
+            _realtime_prices_cache_time = now
+            
+            # 如果已收盘，保存数据到数据库
+            if is_market_closed():
+                self._save_daily_data(df)
+                self._today_data_saved = get_today_str()
+                logger.info("✅ 收盘数据已保存到数据库")
+            
+            return result
+            
+        except Exception as e:
+            logger.warning(f"❌ 实时价格获取失败: {e}")
+            return {}
+    
+    def _save_daily_data(self, df):
+        """将当日数据保存到数据库"""
+        try:
+            import kline_db
+            today = datetime.now().strftime("%Y-%m-%d")
+            
+            for _, row in df.iterrows():
+                try:
+                    code = str(row.get('代码', '')).strip()
+                    name = str(row.get('名称', '')).strip()
+                    if not code:
+                        continue
+                    
+                    kline_data = {
+                        'code': code,
+                        'name': name,
+                        'date': today,
+                        'open': float(row.get('开盘价', 0) or 0),
+                        'close': float(row.get('最新价', 0) or 0),
+                        'high': float(row.get('最高价', 0) or 0),
+                        'low': float(row.get('最低价', 0) or 0),
+                        'volume': int(row.get('成交量', 0) or 0),
+                        'amount': float(row.get('成交额', 0) or 0),
+                    }
+                    
+                    # 插入或更新数据库
+                    kline_db.insert_or_update_kline(kline_data)
+                    
+                except Exception as e:
+                    logger.warning(f"❌ 保存股票 {code} 数据失败: {e}")
+                    
+        except Exception as e:
+            logger.error(f"❌ 保存每日数据到数据库失败: {e}")
+
     def scan_market(self):
         """综合市场扫描"""
         logger.info("🔍 开始市场扫描...")
@@ -282,6 +446,44 @@ class MarketScanner:
             except Exception as e:
                 logger.warning(f"均线过滤异常: {e}，使用原始信号列表")
 
+        # === MACD金叉过滤（Mistery核心规则） ===
+        MACD_FILTER_TOP_N = 20
+        macd_passed = 0
+        if all_signals:
+            try:
+                import kline_db
+                kline_db.init_tables()
+                logger.info(f"📊 开始MACD过滤（取前{MACD_FILTER_TOP_N}只候选）...")
+                for s in all_signals[:MACD_FILTER_TOP_N]:
+                    code = s.get('code', '')
+                    if not code:
+                        continue
+                    macd = kline_db.get_macd_signal(code)
+                    if macd:
+                        s['macd_dif'] = round(macd['dif'], 4)
+                        s['macd_dea'] = round(macd['dea'], 4)
+                        s['macd_signal'] = macd['signal']
+                        if macd['signal'] == 'golden_cross':
+                            s['score'] = s.get('score', 0) + 20  # 零轴上方金叉 +20分
+                            s['signal'] = f"{s.get('signal', '')}+MACD零轴金叉"
+                            macd_passed += 1
+                            logger.info(f"  ✅ {code} MACD零轴金叉: DIF={macd['dif']:.4f} DEA={macd['dea']:.4f}")
+                        elif macd['signal'] == 'death_cross':
+                            s['score'] = max(0, s.get('score', 0) - 15)  # 死叉 -15分
+                            s['signal'] = f"{s.get('signal', '')}-MACD死叉"
+                            logger.info(f"  🔴 {code} MACD死叉，降分")
+                        elif macd['signal'] == 'below_zero':
+                            s['score'] = max(0, s.get('score', 0) - 10)  # 水下 -10分
+                            s['macd_note'] = 'MACD水下'
+                    else:
+                        s['macd_signal'] = 'no_data'
+                        s['macd_note'] = 'MACD数据待补充'
+                # 重新排序
+                all_signals.sort(key=lambda x: x.get('score', 0), reverse=True)
+                logger.info(f"✅ MACD过滤完成: {macd_passed}/{MACD_FILTER_TOP_N} 只有MACD金叉")
+            except Exception as e:
+                logger.warning(f"MACD过滤异常: {e}，跳过MACD过滤")
+
         scan_result = {
             'scan_time': now.strftime('%Y-%m-%d %H:%M:%S'),
             'market_status': market_status,
@@ -292,10 +494,20 @@ class MarketScanner:
             'ma_filter_stats': {
                 'total_candidates': MA_FILTER_TOP_N,
                 'passed_ma_filter': ma_passed,
+            },
+            'macd_filter_stats': {
+                'total_candidates': MACD_FILTER_TOP_N,
+                'passed_macd_filter': macd_passed,
             }
         }
 
-        logger.info(f"✅ 扫描完成: 市场={market_status}, 涨停={len(limit_up)}, 信号={len(all_signals)}")
+        # === 第二天上涨确定性评分，只取前3只 ===
+        top3 = self.filter_top3_by_next_day_probability(all_signals)
+        scan_result['top3_next_day'] = top3
+        scan_result['signals'] = top3  # 只返回Top3
+        scan_result['total_scanned'] = len(all_signals)
+
+        logger.info(f"✅ 扫描完成: 市场={market_status}, 涨停={len(limit_up)}, 最终选中={len(top3)}只")
         return scan_result
 
     def _judge_market_status(self, indices):
@@ -518,6 +730,248 @@ class MarketScanner:
             return r.json()
         except Exception:
             return []
+
+    def get_intraday_kline(self, code):
+        """获取今日K线数据（开盘/最高/最低/收盘/成交量）
+        
+        Returns:
+            dict: {open, high, low, close, volume, amount, change_pct}
+            或 None（获取失败）
+        """
+        try:
+            # 获取最近5天K线（包含今日）
+            df = ak.stock_zh_a_hist(symbol=code, period="daily", adjust="qfq", start_date=(datetime.now() - timedelta(days=7)).strftime("%Y%m%d"))
+            if df is None or df.empty or len(df) < 2:
+                return None
+            
+            # 最近一天（今日或最近交易日）
+            today = df.iloc[-1]
+            yesterday = df.iloc[-2]
+            
+            result = {
+                'open': float(today.get('开盘', 0) or 0),
+                'high': float(today.get('最高', 0) or 0),
+                'low': float(today.get('最低', 0) or 0),
+                'close': float(today.get('收盘', 0) or 0),
+                'volume': float(today.get('成交量', 0) or 0),
+                'amount': float(today.get('成交额', 0) or 0),
+                'prev_close': float(yesterday.get('收盘', 0) or 0),
+                'yesterday_volume': float(yesterday.get('成交量', 0) or 0),
+            }
+            
+            # 计算5日均量
+            if len(df) >= 5:
+                result['vol_ma5'] = df['成交量'].tail(5).astype(float).mean()
+            else:
+                result['vol_ma5'] = result['yesterday_volume']
+                
+            return result
+        except Exception as e:
+            logger.debug(f"获取{code}K线失败: {e}")
+            return None
+
+    def calculate_rsi(self, code, period=14):
+        """计算RSI指标"""
+        try:
+            df = ak.stock_zh_a_hist(symbol=code, period="daily", adjust="qfq")
+            if df is None or len(df) < period + 1:
+                return None
+            
+            closes = df['收盘'].astype(float).tail(period + 1)
+            deltas = closes.diff().dropna()
+            
+            gains = deltas.where(deltas > 0, 0)
+            losses = -deltas.where(deltas < 0, 0)
+            
+            avg_gain = gains.tail(period).mean()
+            avg_loss = losses.tail(period).mean()
+            
+            if avg_loss == 0:
+                return 100
+            
+            rs = avg_gain / avg_loss
+            rsi = 100 - (100 / (1 + rs))
+            return round(rsi, 2)
+        except Exception as e:
+            logger.debug(f"计算{code}RSI失败: {e}")
+            return None
+
+    def calculate_next_day_score(self, code, signal):
+        """计算第二天上涨的确定性评分
+        
+        综合多个维度打分，总分越高 = 第二天上涨概率越大
+        
+        Returns:
+            dict: {score, details} 或 None（数据不足）
+        """
+        # 获取今日K线
+        kline = self.get_intraday_kline(code)
+        if not kline or kline['close'] == 0:
+            return None
+        
+        score = 0
+        details = []
+        
+        open_price = kline['open']
+        high_price = kline['high']
+        low_price = kline['low']
+        close_price = kline['close']
+        prev_close = kline['prev_close']
+        
+        # 防止除零
+        if close_price == 0 or high_price == 0 or (high_price - low_price) == 0:
+            return None
+        
+        # 1. 上影线比例（越小越好，最好<2%）
+        upper_shadow = (high_price - close_price) / close_price * 100
+        if upper_shadow < 1:
+            score += 15
+            details.append(f"上影线极短({upper_shadow:.2f}%) +15")
+        elif upper_shadow < 2:
+            score += 12
+            details.append(f"上影线短({upper_shadow:.2f}%) +12")
+        elif upper_shadow < 3:
+            score += 5
+            details.append(f"上影线中等({upper_shadow:.2f}%) +5")
+        else:
+            score -= 5
+            details.append(f"上影线长({upper_shadow:.2f}%) -5")
+        
+        # 2. 光头阳线/接近最高价收盘
+        close_to_high = close_price / high_price
+        if close_to_high > 0.995:
+            score += 12
+            details.append(f"光头阳线({close_to_high:.3f}) +12")
+        elif close_to_high > 0.98:
+            score += 8
+            details.append(f"接近最高价收盘({close_to_high:.3f}) +8")
+        
+        # 3. 量比（今日量/5日均量），1.5-3倍最佳
+        vol_ratio = kline['volume'] / kline['vol_ma5'] if kline['vol_ma5'] > 0 else 0
+        if 1.5 <= vol_ratio <= 3:
+            score += 12
+            details.append(f"量比适中({vol_ratio:.1f}倍) +12")
+        elif 3 < vol_ratio <= 5:
+            score += 5
+            details.append(f"放量偏大({vol_ratio:.1f}倍) +5")
+        elif vol_ratio > 5:
+            score -= 5
+            details.append(f"放量过度({vol_ratio:.1f}倍) -5")
+        elif vol_ratio < 1.5:
+            score += 3
+            details.append(f"量能平稳({vol_ratio:.1f}倍) +3")
+        
+        # 4. K线实体强度（实体占振幅比例）
+        amplitude = high_price - low_price
+        if amplitude > 0:
+            entity = abs(close_price - open_price)
+            entity_ratio = entity / amplitude
+            if entity_ratio > 0.7:
+                score += 10
+                details.append(f"实体强({entity_ratio:.2f}) +10")
+            elif entity_ratio > 0.5:
+                score += 5
+                details.append(f"实体中等({entity_ratio:.2f}) +5")
+        
+        # 5. RSI未超买
+        rsi = self.calculate_rsi(code)
+        if rsi is not None:
+            if rsi < 60:
+                score += 8
+                details.append(f"RSI健康({rsi:.1f}) +8")
+            elif rsi < 70:
+                score += 3
+                details.append(f"RSI略高({rsi:.1f}) +3")
+            else:
+                score -= 10
+                details.append(f"RSI超买({rsi:.1f}) -10")
+        
+        # 6. 涨幅不过大（避免高位追涨）
+        change_pct = signal.get('change_pct', 0)
+        if 3 <= change_pct <= 5:
+            score += 8
+            details.append(f"涨幅适中({change_pct:.1f}%) +8")
+        elif 5 < change_pct <= 7:
+            score += 3
+            details.append(f"涨幅较大({change_pct:.1f}%) +3")
+        elif change_pct > 7:
+            score -= 5
+            details.append(f"涨幅过大({change_pct:.1f}%) -5")
+        
+        # 7. 换手率适中（不过度炒作）
+        turnover = signal.get('turnover', 0)
+        if 3 <= turnover <= 10:
+            score += 5
+            details.append(f"换手适中({turnover:.1f}%) +5")
+        elif 10 < turnover <= 20:
+            score += 2
+            details.append(f"换手较高({turnover:.1f}%) +2")
+        
+        return {
+            'score': max(0, score),  # 最低0分
+            'details': details,
+            'upper_shadow_pct': round(upper_shadow, 2),
+            'close_to_high_ratio': round(close_to_high, 3),
+            'vol_ratio': round(vol_ratio, 1),
+            'rsi': rsi,
+            'kline': kline,
+        }
+
+    def filter_top3_by_next_day_probability(self, signals):
+        """对信号进行第二天上涨概率评分，只保留前3只
+        
+        Args:
+            signals: 候选信号列表
+            
+        Returns:
+            评分后的前3只信号（按确定性评分排序）
+        """
+        if not signals:
+            return []
+        
+        scored_signals = []
+        total = len(signals)
+        
+        logger.info(f"🎯 开始计算第二天上涨确定性（共{total}只候选）...")
+        
+        for i, s in enumerate(signals[:30]):  # 最多评估前30只
+            code = s.get('code', '')
+            name = s.get('name', '')
+            
+            if not code:
+                continue
+            
+            # 计算确定性评分
+            next_day = self.calculate_next_day_score(code, s)
+            if next_day is None:
+                logger.debug(f"  {code} 数据不足，跳过")
+                continue
+            
+            # 复制信号并添加评分
+            s_copy = s.copy()
+            s_copy['next_day_score'] = next_day['score']
+            s_copy['next_day_details'] = next_day['details']
+            s_copy['upper_shadow_pct'] = next_day['upper_shadow_pct']
+            s_copy['close_to_high_ratio'] = next_day['close_to_high_ratio']
+            s_copy['vol_ratio'] = next_day['vol_ratio']
+            s_copy['rsi'] = next_day['rsi']
+            
+            scored_signals.append(s_copy)
+            
+            if (i + 1) % 5 == 0:
+                logger.info(f"  📊 确定性评分进度: {i+1}/{min(total, 30)}")
+        
+        # 按确定性评分排序
+        scored_signals.sort(key=lambda x: x.get('next_day_score', 0), reverse=True)
+        
+        # 只取前3只
+        top3 = scored_signals[:3]
+        
+        logger.info(f"✅ 确定性评分完成，Top3：")
+        for i, s in enumerate(top3, 1):
+            logger.info(f"  {i}. {s['code']} {s['name']} 确定性评分={s['next_day_score']} 信号={s.get('signal','')}")
+        
+        return top3
 
 if __name__ == "__main__":
     scanner = MarketScanner()
